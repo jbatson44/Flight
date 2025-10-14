@@ -1,0 +1,69 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/FloatingPawnMovement.h"
+#include "ShipProjectile.h"
+#include "FlyingShip.generated.h"
+
+UCLASS()
+class FLIGHT_API AFlyingShip : public APawn
+{
+	GENERATED_BODY()
+
+public:
+	// Sets default values for this pawn's properties
+	AFlyingShip();
+
+protected:
+    virtual void BeginPlay() override;
+    virtual void Tick(float DeltaTime) override;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+    UStaticMeshComponent* ShipMesh;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
+    float ThrustForce = 8000.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight|Movement")
+    float ForwardSpeedScale = 1.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight|Movement")
+    float VerticalSpeedScale = 0.5f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight|Movement")
+    float StrafeSpeedScale = 0.7f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
+    float TurnRate = 50.f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
+    float YawRate = 20.0f;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Movement")
+    UFloatingPawnMovement* MovementComponent;
+
+	UPROPERTY(VisibleAnywhere, Category = "Components")
+	USceneComponent* MuzzleLocation;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
+    TSubclassOf<class AShipProjectile> ProjectileClass;
+
+    FRotator CurrentRotationInput;
+
+
+    bool bIsBoosting = false;
+    FTimerHandle BoostTimerHandle;
+
+public:
+    virtual void AddThrust(float Value);
+    virtual void AddVerticalThrust(float Value);
+    virtual void AddStrafe(float Value);
+    virtual void AddYaw(float Value);
+    virtual void AddPitch(float Value);
+    virtual void AddRoll(float Value);
+
+	virtual void Fire();
+};

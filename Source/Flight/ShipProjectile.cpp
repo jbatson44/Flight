@@ -1,0 +1,89 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+
+#include "ShipProjectile.h"
+#include "GameFramework/ProjectileMovementComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Kismet/GameplayStatics.h"
+
+// Sets default values
+AShipProjectile::AShipProjectile()
+{
+ 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
+	PrimaryActorTick.bCanEverTick = true;
+
+    ProjectileMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProjectileMesh"));
+    RootComponent = ProjectileMesh;
+
+
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> MeshAsset(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    if (MeshAsset.Succeeded())
+    {
+        ProjectileMesh->SetStaticMesh(MeshAsset.Object);
+        ProjectileMesh->SetRelativeScale3D(FVector(1.0f));
+    }
+
+    ProjectileMesh->SetSimulatePhysics(false);
+    ProjectileMesh->SetNotifyRigidBodyCollision(true);
+    ProjectileMesh->BodyInstance.SetCollisionProfileName("BlockAllDynamic");
+    ProjectileMesh->OnComponentHit.AddDynamic(this, &AShipProjectile::OnHit);
+
+    // Movement
+    ProjectileMovement = CreateDefaultSubobject<UProjectileMovementComponent>(TEXT("ProjectileMovement"));
+    ProjectileMovement->InitialSpeed = 13000.f; 
+    ProjectileMovement->bRotationFollowsVelocity = true;
+    ProjectileMovement->ProjectileGravityScale = 0.f; 
+}
+
+// Called when the game starts or when spawned
+void AShipProjectile::BeginPlay()
+{
+	Super::BeginPlay();
+    SetLifeSpan(LifeTime);
+}
+
+// Called every frame
+void AShipProjectile::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+}
+
+void AShipProjectile::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
+{
+
+    if (OtherActor && OtherActor != this && OtherComp)
+    {
+        // Apply damage
+        UGameplayStatics::ApplyDamage(OtherActor, Damage, GetInstigatorController(), this, nullptr); 
+        Explode();
+        // Optionally add hit effects here (particles, sound, etc.)
+        // Destroy the projectile
+        Destroy();
+    }
+}
+
+void AShipProjectile::Explode()
+{
+    // Spawn a particle effect at the projectile’s location
+    if (ExplosionEffect)
+    {
+        UGameplayStatics::SpawnEmitterAtLocation(
+            GetWorld(),
+            ExplosionEffect,
+            GetActorLocation(),
+            GetActorRotation(),
+            true
+        );
+    }
+
+    // Play explosion sound
+    if (ExplosionSound)
+    {
+        UGameplayStatics::PlaySoundAtLocation(
+            this,
+            ExplosionSound,
+            GetActorLocation()
+        );
+    }
+}
