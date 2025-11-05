@@ -2,10 +2,13 @@
 #include "GameFramework/Actor.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "Engine/World.h"
+#include <string>
 
 // Sets default values
 AFlyingShip::AFlyingShip()
 {
+    PrimaryActorTick.bStartWithTickEnabled = true;
+    SetActorTickEnabled(true);
     PrimaryActorTick.bCanEverTick = true;
 
     // Create mesh and set as root
@@ -19,7 +22,7 @@ AFlyingShip::AFlyingShip()
         ShipMesh->SetRelativeScale3D(FVector(1.0f));
     }
 
-    MovementComponent = CreateDefaultSubobject<UFloatingPawnMovement>(TEXT("MovementComponent"));
+    MovementComponent = CreateDefaultSubobject<UFlyingShipMovement>(TEXT("MovementComponent"));
     MovementComponent->UpdatedComponent = RootComponent;
 	MovementComponent->MaxSpeed = ThrustForce;
 
@@ -38,29 +41,49 @@ void AFlyingShip::BeginPlay()
 void AFlyingShip::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
+
+    if (MovementComponent)
+    {
+        MovementComponent->ForwardInput = 0.f;
+        MovementComponent->VerticalInput = 0.f;
+        MovementComponent->StrafeInput = 0.f;
+    }
 }
 
 void AFlyingShip::AddThrust(float Value)
 {
+    if (MovementComponent)
+    {
+        MovementComponent->ForwardInput = Value;
+    }
     if (Value != 0.f)
     {
-        AddMovementInput(GetActorForwardVector(), Value * ForwardSpeedScale);
+        AddMovementInput(GetActorForwardVector(), Value * MovementComponent->GetMaxSpeed());
     }
 }
 
 void AFlyingShip::AddVerticalThrust(float Value)
 {
-    GEngine->AddOnScreenDebugMessage(-1, 2.f, FColor::Yellow, TEXT("AddVerticalThrust!"));
+    if (MovementComponent)
+    {
+        MovementComponent->VerticalInput = Value;
+    }
     if (Value != 0.f)
     {
-        AddMovementInput(GetActorUpVector(), Value * VerticalSpeedScale);
+        AddMovementInput(GetActorUpVector(), Value * MovementComponent->GetMaxSpeed());
     }
 }
 
 void AFlyingShip::AddStrafe(float Value)
 {
+    if (MovementComponent) 
+    {
+        MovementComponent->StrafeInput = Value;
+    }
     if (Value != 0.f)
-        AddMovementInput(GetActorRightVector(), Value * StrafeSpeedScale);
+    {
+        AddMovementInput(GetActorRightVector(), Value * MovementComponent->GetMaxSpeed());
+    }
 }
 
 void AFlyingShip::AddYaw(float Value)

@@ -40,12 +40,30 @@ void AFlyingPlayerShip::Tick(float DeltaTime)
     Super::Tick(DeltaTime);
 
     // Use inherited flight functions instead of AddMovementInput
-    if (ThrottleInput != 0.f) AddThrust(ThrottleInput);
-    if (VerticalInput != 0.f) AddVerticalThrust(VerticalInput);
-    if (StrafeInput != 0.f) AddStrafe(StrafeInput);
-    if (YawInput != 0.f) AddYaw(YawInput);
-    if (PitchInput != 0.f) AddPitch(PitchInput);
-    if (RollInput != 0.f) AddRoll(RollInput);
+    if (ThrottleInput != 0.f)
+    {
+        AddThrust(ThrottleInput);
+    }
+    if (VerticalInput != 0.f) 
+    {
+        AddVerticalThrust(VerticalInput);
+    }
+    if (StrafeInput != 0.f)
+    {
+        AddStrafe(StrafeInput);
+    }
+    if (YawInput != 0.f)
+    {
+        AddYaw(YawInput);
+    }
+    if (PitchInput != 0.f)
+    {
+        AddPitch(PitchInput);
+    }
+    if (RollInput != 0.f)
+    {
+        AddRoll(RollInput);
+    }
 }
 
 // Input setters

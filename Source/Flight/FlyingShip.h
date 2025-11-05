@@ -6,6 +6,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/FloatingPawnMovement.h"
 #include "ShipProjectile.h"
+#include "FlyingShipMovement.h"
 #include "FlyingShip.generated.h"
 
 UCLASS()
@@ -27,15 +28,6 @@ protected:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
     float ThrustForce = 8000.0f;
 
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight|Movement")
-    float ForwardSpeedScale = 1.0f;
-
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight|Movement")
-    float VerticalSpeedScale = 0.5f;
-
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight|Movement")
-    float StrafeSpeedScale = 0.7f;
-
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
     float TurnRate = 50.f;
 
@@ -43,7 +35,7 @@ protected:
     float YawRate = 20.0f;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Movement")
-    UFloatingPawnMovement* MovementComponent;
+    UFlyingShipMovement* MovementComponent;
 
 	UPROPERTY(VisibleAnywhere, Category = "Components")
 	USceneComponent* MuzzleLocation;
