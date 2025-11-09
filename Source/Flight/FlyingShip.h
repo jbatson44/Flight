@@ -55,9 +55,6 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Movement")
     UFlyingShipMovement* MovementComponent;
 
-	UPROPERTY(VisibleAnywhere, Category = "Components")
-	USceneComponent* MuzzleLocation;
-
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
     TSubclassOf<class AShipProjectile> ProjectileClass;
 

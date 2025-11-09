@@ -11,9 +11,18 @@ AShipProjectile::AShipProjectile()
 {
  	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
+    
+    CollisionComp = CreateDefaultSubobject<USphereComponent>(TEXT("CollisionComp"));
+    //CollisionComp->InitSphereRadius(10.0f);
+    CollisionComp->SetCollisionProfileName("BlockAllDynamic");
+    RootComponent = CollisionComp;
 
     ProjectileMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProjectileMesh"));
-    RootComponent = ProjectileMesh;
+    ProjectileMesh->SetupAttachment(CollisionComp);
+    ProjectileMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); 
+    ProjectileMesh->SetRelativeLocation(FVector::ZeroVector);
+    //ProjectileMesh->SetRelativeScale3D(FVector(1.f)); // or whatever size you want
+    //RootComponent = ProjectileMesh;
 
 
     static ConstructorHelpers::FObjectFinder<UStaticMesh> MeshAsset(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
@@ -24,9 +33,9 @@ AShipProjectile::AShipProjectile()
     }
 
     ProjectileMesh->SetSimulatePhysics(false);
-    ProjectileMesh->SetNotifyRigidBodyCollision(true);
-    ProjectileMesh->BodyInstance.SetCollisionProfileName("BlockAllDynamic");
-    ProjectileMesh->OnComponentHit.AddDynamic(this, &AShipProjectile::OnHit);
+    //ProjectileMesh->SetNotifyRigidBodyCollision(true);
+    //ProjectileMesh->BodyInstance.SetCollisionProfileName("BlockAllDynamic");
+    CollisionComp->OnComponentHit.AddDynamic(this, &AShipProjectile::OnHit);
 
     // Movement
     ProjectileMovement = CreateDefaultSubobject<UProjectileMovementComponent>(TEXT("ProjectileMovement"));
@@ -38,7 +47,11 @@ AShipProjectile::AShipProjectile()
 // Called when the game starts or when spawned
 void AShipProjectile::BeginPlay()
 {
-	Super::BeginPlay();
+	Super::BeginPlay(); 
+    if (AActor* MyOwner = GetOwner())
+    {
+        CollisionComp->IgnoreActorWhenMoving(MyOwner, true);
+    }
     SetLifeSpan(LifeTime);
 }
 

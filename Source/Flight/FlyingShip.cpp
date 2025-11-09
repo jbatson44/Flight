@@ -25,10 +25,6 @@ AFlyingShip::AFlyingShip()
     MovementComponent = CreateDefaultSubobject<UFlyingShipMovement>(TEXT("MovementComponent"));
     MovementComponent->UpdatedComponent = RootComponent;
 	MovementComponent->MaxSpeed = MaxSpeed;
-
-    MuzzleLocation = CreateDefaultSubobject<USceneComponent>(TEXT("MuzzleLocation"));
-    MuzzleLocation->SetupAttachment(RootComponent);
-    MuzzleLocation->SetRelativeLocation(FVector(100.f, 0.f, 0.f)); // front of ship
 }
 
 // Called when the game starts or when spawned
@@ -102,10 +98,12 @@ void AFlyingShip::AddRoll(float Value)
 
 void AFlyingShip::Fire()
 {
-    if (ProjectileClass && MuzzleLocation)
+    if (ProjectileClass)
     {
-        FVector MuzzlePos = MuzzleLocation->GetComponentLocation();
-        FRotator SpawnRotation = GetActorRotation();
+        FVector ForwardOffset = ShipMesh->GetForwardVector() * 200.f; // 50 units ahead
+        FVector MuzzlePos = ShipMesh->GetSocketLocation(TEXT("MuzzleSocket")) + ForwardOffset;
+        //FVector MuzzlePos = ShipMesh->GetSocketLocation(TEXT("MuzzleSocket"));
+        FRotator SpawnRotation = ShipMesh->GetSocketRotation(TEXT("MuzzleSocket"));
         
         FActorSpawnParameters SpawnParams;
         SpawnParams.Owner = this;
