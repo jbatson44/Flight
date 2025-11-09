@@ -53,9 +53,7 @@ void AFlyingShip::AddThrust(float Value)
 
     float SpeedScale = ForwardSpeedScale;
     if (Value < 0.f)
-        SpeedScale = BackwardSpeedScale; // reverse slower
-    else if (bIsStrafing || bIsAscending)
-        SpeedScale = ForwardMultiSpeedScale; // slower when also moving sideways/up
+        SpeedScale = BackwardSpeedScale; 
 
     AddMovementInput(GetActorForwardVector(), Value * SpeedScale);
 }
