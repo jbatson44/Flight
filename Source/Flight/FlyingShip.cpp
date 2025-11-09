@@ -55,7 +55,10 @@ void AFlyingShip::AddThrust(float Value)
     if (Value < 0.f)
         SpeedScale = BackwardSpeedScale; 
 
-    AddMovementInput(GetActorForwardVector(), Value * SpeedScale);
+    if (FMath::Abs(Value) > KINDA_SMALL_NUMBER)
+    {
+        AddMovementInput(GetActorForwardVector(), Value * SpeedScale);
+    }
 }
 
 void AFlyingShip::AddVerticalThrust(float Value)
@@ -64,7 +67,7 @@ void AFlyingShip::AddVerticalThrust(float Value)
     {
         MovementComponent->VerticalInput = Value;
     }
-    if (Value != 0.f)
+    if (FMath::Abs(Value) > KINDA_SMALL_NUMBER)
     {
         AddMovementInput(GetActorUpVector(), Value * VerticalSpeedScale);
     }
@@ -76,7 +79,7 @@ void AFlyingShip::AddStrafe(float Value)
     {
         MovementComponent->StrafeInput = Value;
     }
-    if (Value != 0.f)
+    if (FMath::Abs(Value) > KINDA_SMALL_NUMBER)
     {
         AddMovementInput(GetActorRightVector(), Value * StrafeSpeedScale);
     }
