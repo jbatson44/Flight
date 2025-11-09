@@ -37,29 +37,27 @@ void AFlyingShip::BeginPlay()
     Super::BeginPlay();
 }
 
-// Called every frame
 void AFlyingShip::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
-
-    if (MovementComponent)
-    {
-        MovementComponent->ForwardInput = 0.f;
-        MovementComponent->VerticalInput = 0.f;
-        MovementComponent->StrafeInput = 0.f;
-    }
 }
 
 void AFlyingShip::AddThrust(float Value)
 {
-    if (MovementComponent)
-    {
-        MovementComponent->ForwardInput = Value;
-    }
-    if (Value != 0.f)
-    {
-        AddMovementInput(GetActorForwardVector(), Value * MovementComponent->GetMaxSpeed());
-    }
+    if (!MovementComponent) return;
+
+    MovementComponent->ForwardInput = Value;
+
+    const bool bIsStrafing = FMath::Abs(MovementComponent->StrafeInput) > KINDA_SMALL_NUMBER;
+    const bool bIsAscending = FMath::Abs(MovementComponent->VerticalInput) > KINDA_SMALL_NUMBER;
+
+    float SpeedScale = 1.0f;
+    if (Value < 0.f)
+        SpeedScale = 0.7f; // reverse slower
+    else if (bIsStrafing || bIsAscending)
+        SpeedScale = 0.65f; // slower when also moving sideways/up
+
+    AddMovementInput(GetActorForwardVector(), Value * SpeedScale);
 }
 
 void AFlyingShip::AddVerticalThrust(float Value)
@@ -70,7 +68,7 @@ void AFlyingShip::AddVerticalThrust(float Value)
     }
     if (Value != 0.f)
     {
-        AddMovementInput(GetActorUpVector(), Value * MovementComponent->GetMaxSpeed());
+        AddMovementInput(GetActorUpVector(), Value * .5);
     }
 }
 
@@ -82,7 +80,7 @@ void AFlyingShip::AddStrafe(float Value)
     }
     if (Value != 0.f)
     {
-        AddMovementInput(GetActorRightVector(), Value * MovementComponent->GetMaxSpeed());
+        AddMovementInput(GetActorRightVector(), Value * .88);
     }
 }
 

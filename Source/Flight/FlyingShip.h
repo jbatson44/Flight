@@ -28,6 +28,21 @@ protected:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
     float ThrustForce = 8000.0f;
 
+    /*UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
+    float ForwardSpeedScale = 1.f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
+    float BackwardSpeedScale = 1.f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
+    float ForwardMultiSpeedScale = .8f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
+    float StrafeSpeedScale = .8f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
+    float VerticalSpeedScale = .6f;*/
+
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
     float TurnRate = 50.f;
 
