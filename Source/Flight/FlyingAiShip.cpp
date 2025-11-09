@@ -13,7 +13,7 @@ AFlyingAiShip::AFlyingAiShip()
     // Add movement
     MovementComp = CreateDefaultSubobject<UFloatingPawnMovement>(TEXT("MovementComp"));
     MovementComp->UpdatedComponent = RootComponent;
-    MovementComp->MaxSpeed = ThrustForce;
+    MovementComp->MaxSpeed = MaxSpeed;
 }
 
 void AFlyingAiShip::BeginPlay()
@@ -38,5 +38,5 @@ void AFlyingAiShip::MoveTowardsTarget(float DeltaTime)
     FRotator NewRot = FMath::RInterpTo(GetActorRotation(), DesiredRot, DeltaTime, TurnRate);
     SetActorRotation(NewRot);
 
-    AddMovementInput(GetActorForwardVector(), ThrustForce);
+    AddMovementInput(GetActorForwardVector(), MaxSpeed);
 }

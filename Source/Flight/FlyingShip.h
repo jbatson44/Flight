@@ -26,25 +26,28 @@ protected:
     UStaticMeshComponent* ShipMesh;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
-    float ThrustForce = 8000.0f;
+    float MaxSpeed = 8000.0f;
 
-    /*UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
     float ForwardSpeedScale = 1.f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
-    float BackwardSpeedScale = 1.f;
+    float BackwardSpeedScale = .7f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
-    float ForwardMultiSpeedScale = .8f;
+    float ForwardMultiSpeedScale = .65f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
     float StrafeSpeedScale = .8f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
-    float VerticalSpeedScale = .6f;*/
+    float VerticalSpeedScale = .6f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
     float TurnRate = 50.f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
+    float RollRate = 50.f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
     float YawRate = 20.0f;

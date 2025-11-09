@@ -24,7 +24,7 @@ AFlyingShip::AFlyingShip()
 
     MovementComponent = CreateDefaultSubobject<UFlyingShipMovement>(TEXT("MovementComponent"));
     MovementComponent->UpdatedComponent = RootComponent;
-	MovementComponent->MaxSpeed = ThrustForce;
+	MovementComponent->MaxSpeed = MaxSpeed;
 
     MuzzleLocation = CreateDefaultSubobject<USceneComponent>(TEXT("MuzzleLocation"));
     MuzzleLocation->SetupAttachment(RootComponent);
@@ -51,11 +51,11 @@ void AFlyingShip::AddThrust(float Value)
     const bool bIsStrafing = FMath::Abs(MovementComponent->StrafeInput) > KINDA_SMALL_NUMBER;
     const bool bIsAscending = FMath::Abs(MovementComponent->VerticalInput) > KINDA_SMALL_NUMBER;
 
-    float SpeedScale = 1.0f;
+    float SpeedScale = ForwardSpeedScale;
     if (Value < 0.f)
-        SpeedScale = 0.7f; // reverse slower
+        SpeedScale = BackwardSpeedScale; // reverse slower
     else if (bIsStrafing || bIsAscending)
-        SpeedScale = 0.65f; // slower when also moving sideways/up
+        SpeedScale = ForwardMultiSpeedScale; // slower when also moving sideways/up
 
     AddMovementInput(GetActorForwardVector(), Value * SpeedScale);
 }
@@ -68,7 +68,7 @@ void AFlyingShip::AddVerticalThrust(float Value)
     }
     if (Value != 0.f)
     {
-        AddMovementInput(GetActorUpVector(), Value * .5);
+        AddMovementInput(GetActorUpVector(), Value * VerticalSpeedScale);
     }
 }
 
@@ -80,7 +80,7 @@ void AFlyingShip::AddStrafe(float Value)
     }
     if (Value != 0.f)
     {
-        AddMovementInput(GetActorRightVector(), Value * .88);
+        AddMovementInput(GetActorRightVector(), Value * StrafeSpeedScale);
     }
 }
 
@@ -96,7 +96,7 @@ void AFlyingShip::AddPitch(float Value)
 
 void AFlyingShip::AddRoll(float Value)
 {
-    AddActorLocalRotation(FRotator(0.f, 0.f, Value * TurnRate * GetWorld()->GetDeltaSeconds()));
+    AddActorLocalRotation(FRotator(0.f, 0.f, Value * RollRate * GetWorld()->GetDeltaSeconds()));
 }
 
 void AFlyingShip::Fire()
