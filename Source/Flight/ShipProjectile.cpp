@@ -68,10 +68,8 @@ void AShipProjectile::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UP
     if (OtherActor && OtherActor != this && OtherComp)
     {
         // Apply damage
-        UGameplayStatics::ApplyDamage(OtherActor, Damage, GetInstigatorController(), this, nullptr); 
+        UGameplayStatics::ApplyDamage(OtherActor, Damage, GetInstigatorController(), this, UDamageType::StaticClass());
         Explode();
-        // Optionally add hit effects here (particles, sound, etc.)
-        // Destroy the projectile
         Destroy();
     }
 }

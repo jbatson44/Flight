@@ -3,6 +3,7 @@
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "Engine/World.h"
 #include <string>
+#include <Kismet/GameplayStatics.h>
 
 // Sets default values
 AFlyingShip::AFlyingShip()
@@ -10,6 +11,9 @@ AFlyingShip::AFlyingShip()
     PrimaryActorTick.bStartWithTickEnabled = true;
     SetActorTickEnabled(true);
     PrimaryActorTick.bCanEverTick = true;
+
+
+    SetCanBeDamaged(true); // <-- Add this
 
     // Create mesh and set as root
     ShipMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ShipMesh"));
@@ -25,12 +29,16 @@ AFlyingShip::AFlyingShip()
     MovementComponent = CreateDefaultSubobject<UFlyingShipMovement>(TEXT("MovementComponent"));
     MovementComponent->UpdatedComponent = RootComponent;
 	MovementComponent->MaxSpeed = MaxSpeed;
+
+	HealthComponent = CreateDefaultSubobject<UHealthComponent>(TEXT("HealthComponent"));
+
 }
 
 // Called when the game starts or when spawned
 void AFlyingShip::BeginPlay()
 {
     Super::BeginPlay();
+    HealthComponent->OnDeath.AddDynamic(this, &AFlyingShip::OnDeath);
 }
 
 void AFlyingShip::Tick(float DeltaTime)
@@ -124,5 +132,35 @@ void AFlyingShip::Fire()
             projectile->ProjectileMovement->Velocity += GetVelocity();
 		}
 
+    }
+}
+
+void AFlyingShip::OnDeath()
+{
+    Explode();
+	Destroy();
+}
+
+
+void AFlyingShip::Explode()
+{
+    if (ExplosionEffect)
+    {
+        UGameplayStatics::SpawnEmitterAtLocation(
+            GetWorld(),
+            ExplosionEffect,
+            GetActorLocation(),
+            GetActorRotation(),
+            true
+        );
+    }
+
+    if (ExplosionSound)
+    {
+        UGameplayStatics::PlaySoundAtLocation(
+            this,
+            ExplosionSound,
+            GetActorLocation()
+        );
     }
 }

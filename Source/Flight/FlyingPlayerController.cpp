@@ -44,37 +44,37 @@ void AFlyingPlayerController::MoveForward(float Value)
 {
     if (!ControlledShip) ControlledShip = Cast<AFlyingPlayerShip>(GetPawn());
     if (ControlledShip) ControlledShip->SetThrottle(Value);
-    UE_LOG(LogTemp, Warning, TEXT("MoveForward!"));
+    //UE_LOG(LogTemp, Warning, TEXT("MoveForward!"));
 }
 
 void AFlyingPlayerController::MoveRight(float Value)
 {
     if (ControlledShip) ControlledShip->SetStrafe(Value);
-    UE_LOG(LogTemp, Warning, TEXT("MoveRight!"));
+    //UE_LOG(LogTemp, Warning, TEXT("MoveRight!"));
 }
 
 void AFlyingPlayerController::MoveUp(float Value)
 {
     if (ControlledShip) ControlledShip->SetVerticalInput(Value);
-    UE_LOG(LogTemp, Warning, TEXT("MoveRight!"));
+    //UE_LOG(LogTemp, Warning, TEXT("MoveRight!"));
 }
 
 void AFlyingPlayerController::Pitch(float Value)
 {
     if (ControlledShip) ControlledShip->SetPitchInput(Value);
-    UE_LOG(LogTemp, Warning, TEXT("Pitch!"));
+    //UE_LOG(LogTemp, Warning, TEXT("Pitch!"));
 }
 
 void AFlyingPlayerController::Yaw(float Value)
 {
     if (ControlledShip) ControlledShip->SetYawInput(Value);
-    UE_LOG(LogTemp, Warning, TEXT("Yaw!"));
+    //UE_LOG(LogTemp, Warning, TEXT("Yaw!"));
 }
 
 void AFlyingPlayerController::Roll(float Value)
 {
     if (ControlledShip) ControlledShip->SetRollInput(Value);
-    UE_LOG(LogTemp, Warning, TEXT("Roll!"));
+    //UE_LOG(LogTemp, Warning, TEXT("Roll!"));
 }
 
 void AFlyingPlayerController::OnFire()
