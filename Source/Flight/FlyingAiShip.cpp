@@ -5,6 +5,7 @@
 #include "GameFramework/FloatingPawnMovement.h"
 #include "Components/StaticMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
+#include "FlyingPlayerShip.h"
 
 AFlyingAiShip::AFlyingAiShip()
 {
@@ -14,6 +15,15 @@ AFlyingAiShip::AFlyingAiShip()
     MovementComp = CreateDefaultSubobject<UFloatingPawnMovement>(TEXT("MovementComp"));
     MovementComp->UpdatedComponent = RootComponent;
     MovementComp->MaxSpeed = MaxSpeed;
+
+    // Vision sphere
+    //VisionSphere = CreateDefaultSubobject<USphereComponent>(TEXT("VisionSphere"));
+    //VisionSphere->SetupAttachment(RootComponent);
+    //VisionSphere->SetSphereRadius(1000.0f); // detection radius
+    //VisionSphere->SetCollisionProfileName(TEXT("Trigger"));
+
+    //VisionSphere->OnComponentBeginOverlap.AddDynamic(this, &AFlyingAiShip::OnSeeActor);
+    //VisionSphere->OnComponentEndOverlap.AddDynamic(this, &AFlyingAiShip::OnLoseActor);
 }
 
 void AFlyingAiShip::BeginPlay()
@@ -38,5 +48,43 @@ void AFlyingAiShip::MoveTowardsTarget(float DeltaTime)
     FRotator NewRot = FMath::RInterpTo(GetActorRotation(), DesiredRot, DeltaTime, TurnRate);
     SetActorRotation(NewRot);
 
-    AddMovementInput(GetActorForwardVector(), MaxSpeed);
+    MovementComp->AddInputVector(GetActorForwardVector()); // speed is controlled by MaxSpeed
 }
+
+//void AFlyingAiShip::OnSeeActor(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
+//    UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+//{
+//    if (GEngine)
+//    {
+//        GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, TEXT("OnSeeActor!"));
+//    }
+//    if (OtherActor && OtherActor->ActorHasTag("PlayerShip")) // tag your player
+//    {
+//        AFlyingPlayerShip* PlayerShip = Cast<AFlyingPlayerShip>(OtherActor);
+//        if (PlayerShip) 
+//        {
+//            TargetActor = PlayerShip;
+//            if (GEngine)
+//            {
+//                GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, TEXT("Player spotted!"));
+//            }
+//        }
+//    }
+//}
+//
+//void AFlyingAiShip::OnLoseActor(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
+//    UPrimitiveComponent* OtherComp, int32 OtherBodyIndex)
+//{
+//    if (GEngine)
+//    {
+//        GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, TEXT("OnLoseActor!"));
+//    }
+//    if (OtherActor == TargetActor)
+//    {
+//        TargetActor = nullptr;
+//        if (GEngine)
+//        {
+//            GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Green, TEXT("Player left!"));
+//        }
+//    }
+//}
