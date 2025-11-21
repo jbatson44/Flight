@@ -151,6 +151,7 @@ void AFlyingShip::Explode()
             ExplosionEffect,
             GetActorLocation(),
             GetActorRotation(),
+			FVector(3.0f),
             true
         );
     }
