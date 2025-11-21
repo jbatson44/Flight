@@ -7,6 +7,7 @@
 #include "GameFramework/FloatingPawnMovement.h"
 #include "ShipProjectile.h"
 #include "FlyingShipMovement.h"
+#include "HealthComponent.h"
 #include "FlyingShip.generated.h"
 
 UCLASS()
@@ -60,6 +61,9 @@ protected:
 
     FRotator CurrentRotationInput;
 
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
+	UHealthComponent* HealthComponent;
+
 
     bool bIsBoosting = false;
     FTimerHandle BoostTimerHandle;
@@ -73,4 +77,15 @@ public:
     virtual void AddRoll(float Value);
 
 	virtual void Fire();
+
+    UFUNCTION()
+    virtual void OnDeath();
+
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
+    UParticleSystem* ExplosionEffect;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
+    USoundBase* ExplosionSound;
+    virtual void Explode();
 };
