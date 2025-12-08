@@ -8,6 +8,7 @@
 #include "ShipProjectile.h"
 #include "FlyingShipMovement.h"
 #include "HealthComponent.h"
+#include "WeaponBase.h"
 #include "FlyingShip.generated.h"
 
 UCLASS()
@@ -56,8 +57,12 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Movement")
     UFlyingShipMovement* MovementComponent;
 
+    /*UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
+    TSubclassOf<class AShipProjectile> ProjectileClass;*/
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
-    TSubclassOf<class AShipProjectile> ProjectileClass;
+    TSubclassOf<AWeaponBase> WeaponClass;
+
+    AWeaponBase* Weapon;
 
     FRotator CurrentRotationInput;
 

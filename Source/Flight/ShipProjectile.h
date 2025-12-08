@@ -6,25 +6,22 @@
 #include "GameFramework/Actor.h"
 #include <Components/SphereComponent.h>
 #include "ShipProjectile.generated.h"
-
+class AFlyingShip;
 UCLASS()
 class FLIGHT_API AShipProjectile : public AActor
 {
 	GENERATED_BODY()
 	
 public:	
-	// Sets default values for this actor's properties
 	AShipProjectile();
 
 protected:
-	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
 public:	
-	// Called every frame
 	virtual void Tick(float DeltaTime) override;
 
-	APawn* OwnerShip;
+	AFlyingShip* OwnerShip;
 
 	UPROPERTY(VisibleAnywhere, Category = "Components")
 	UStaticMeshComponent* ProjectileMesh;
@@ -47,9 +44,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
 	float LifeTime = 3.0f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
+	float ProjectileSpeed = 5000.f;
+
 	UFUNCTION()
 	void OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit);
 
 	UFUNCTION()
 	void Explode();
+
+	UFUNCTION()
+	void InitProjectile(AFlyingShip * ownerShip, FVector weaponForwardVector);
 };

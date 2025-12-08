@@ -2,6 +2,7 @@
 
 
 #include "ShipProjectile.h"
+#include "FlyingShip.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -14,7 +15,7 @@ AShipProjectile::AShipProjectile()
     
     CollisionComp = CreateDefaultSubobject<USphereComponent>(TEXT("CollisionComp"));
     //CollisionComp->InitSphereRadius(10.0f);
-    CollisionComp->SetCollisionProfileName("BlockAllDynamic");
+    CollisionComp->SetCollisionProfileName("Projectile");
     RootComponent = CollisionComp;
 
     ProjectileMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProjectileMesh"));
@@ -39,7 +40,10 @@ AShipProjectile::AShipProjectile()
 
     // Movement
     ProjectileMovement = CreateDefaultSubobject<UProjectileMovementComponent>(TEXT("ProjectileMovement"));
-    ProjectileMovement->InitialSpeed = 13000.f; 
+    //ProjectileMovement->bInitialVelocityInLocalSpace = false;
+
+    ProjectileMovement->InitialSpeed = 13000.f;
+    ProjectileMovement->MaxSpeed = 13000.f;
     ProjectileMovement->bRotationFollowsVelocity = true;
     ProjectileMovement->ProjectileGravityScale = 0.f; 
 }
@@ -65,7 +69,7 @@ void AShipProjectile::Tick(float DeltaTime)
 void AShipProjectile::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
 {
 
-    if (OtherActor && OtherActor != this && OtherComp)
+    if (OtherActor && OtherActor != this && OtherComp && OtherActor != OwnerShip)
     {
         // Apply damage
         UGameplayStatics::ApplyDamage(OtherActor, Damage, GetInstigatorController(), this, UDamageType::StaticClass());
@@ -96,5 +100,25 @@ void AShipProjectile::Explode()
             ExplosionSound,
             GetActorLocation()
         );
+    }
+}
+
+void AShipProjectile::InitProjectile(AFlyingShip* ownerShip, FVector weaponForwardVector)
+{
+    OwnerShip = ownerShip;
+    if (ProjectileMovement)
+    {
+        //ProjectileMovement->InitialSpeed = ProjectileSpeed;
+        //ProjectileMovement->MaxSpeed = ProjectileSpeed;
+
+        // start moving in ship's facing direction
+        ProjectileMovement->Velocity = weaponForwardVector * ProjectileMovement->MaxSpeed;
+
+        // add ship’s current velocity (inherit momentum)
+        if (OwnerShip)
+        {
+            FVector shipVelocity = OwnerShip->GetVelocity();
+            ProjectileMovement->Velocity += shipVelocity;
+        }
     }
 }

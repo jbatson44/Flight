@@ -3,6 +3,7 @@
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "Engine/World.h"
 #include <string>
+#include "WeaponBase.h"
 #include <Kismet/GameplayStatics.h>
 
 // Sets default values
@@ -39,6 +40,20 @@ void AFlyingShip::BeginPlay()
 {
     Super::BeginPlay();
     HealthComponent->OnDeath.AddDynamic(this, &AFlyingShip::OnDeath);
+
+    if (WeaponClass)
+    {
+        FActorSpawnParameters Params;
+        Params.Owner = this;
+
+        Weapon = GetWorld()->SpawnActor<AWeaponBase>(WeaponClass, Params);
+
+        if (Weapon)
+        {
+			Weapon->OwnerShip = this;
+            Weapon->AttachToComponent(ShipMesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale, "MuzzleSocket");
+        }
+    }
 }
 
 void AFlyingShip::Tick(float DeltaTime)
@@ -106,33 +121,37 @@ void AFlyingShip::AddRoll(float Value)
 
 void AFlyingShip::Fire()
 {
-    if (ProjectileClass)
+    if (Weapon)
     {
-        FVector ForwardOffset = ShipMesh->GetForwardVector() * 200.f; // 50 units ahead
-        FVector MuzzlePos = ShipMesh->GetSocketLocation(TEXT("MuzzleSocket")) + ForwardOffset;
-        //FVector MuzzlePos = ShipMesh->GetSocketLocation(TEXT("MuzzleSocket"));
-        FRotator SpawnRotation = ShipMesh->GetSocketRotation(TEXT("MuzzleSocket"));
-        
-        FActorSpawnParameters SpawnParams;
-        SpawnParams.Owner = this;
-        SpawnParams.Instigator = GetInstigator();
-
-        AShipProjectile* projectile = GetWorld()->SpawnActor<AShipProjectile>(ProjectileClass, MuzzlePos, SpawnRotation, SpawnParams);
-
-        if (projectile && projectile->ProjectileMovement)
-        {
-            // Compute base forward velocity
-            FVector forwardvector = GetActorForwardVector();
-            float basespeed = projectile->ProjectileMovement->InitialSpeed;
-
-            // start moving in ship's facing direction
-            projectile->ProjectileMovement->Velocity = forwardvector * basespeed;
-
-            // add ship’s current velocity (inherit momentum)
-            projectile->ProjectileMovement->Velocity += GetVelocity();
-		}
-
+		Weapon->Fire();
     }
+  //  if (ProjectileClass)
+  //  {
+  //      FVector ForwardOffset = ShipMesh->GetForwardVector() * 200.f; // 50 units ahead
+  //      FVector MuzzlePos = ShipMesh->GetSocketLocation(TEXT("MuzzleSocket")) + ForwardOffset;
+  //      //FVector MuzzlePos = ShipMesh->GetSocketLocation(TEXT("MuzzleSocket"));
+  //      FRotator SpawnRotation = ShipMesh->GetSocketRotation(TEXT("MuzzleSocket"));
+  //      
+  //      FActorSpawnParameters SpawnParams;
+  //      SpawnParams.Owner = this;
+  //      SpawnParams.Instigator = GetInstigator();
+
+  //      AShipProjectile* projectile = GetWorld()->SpawnActor<AShipProjectile>(ProjectileClass, MuzzlePos, SpawnRotation, SpawnParams);
+
+  //      if (projectile && projectile->ProjectileMovement)
+  //      {
+  //          // Compute base forward velocity
+  //          FVector forwardvector = GetActorForwardVector();
+  //          float basespeed = projectile->ProjectileMovement->InitialSpeed;
+
+  //          // start moving in ship's facing direction
+  //          projectile->ProjectileMovement->Velocity = forwardvector * basespeed;
+
+  //          // add ship’s current velocity (inherit momentum)
+  //          projectile->ProjectileMovement->Velocity += GetVelocity();
+		//}
+
+  //  }
 }
 
 void AFlyingShip::OnDeath()
