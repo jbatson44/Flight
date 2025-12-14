@@ -13,17 +13,22 @@ AShipProjectile::AShipProjectile()
  	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
     
-    CollisionComp = CreateDefaultSubobject<USphereComponent>(TEXT("CollisionComp"));
-    //CollisionComp->InitSphereRadius(10.0f);
-    CollisionComp->SetCollisionProfileName("Projectile");
+    CollisionComp = CreateDefaultSubobject<USphereComponent>(TEXT("CollisionComp")); CollisionComp->InitSphereRadius(10.f);
+    CollisionComp->BodyInstance.bUseCCD = true;
+    CollisionComp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    CollisionComp->SetCollisionObjectType(ECC_WorldDynamic);
+    CollisionComp->SetCollisionResponseToAllChannels(ECR_Block);
+    CollisionComp->SetNotifyRigidBodyCollision(true);
     RootComponent = CollisionComp;
+    CollisionComp->OnComponentHit.AddDynamic(this, &AShipProjectile::OnHit);
+    CollisionComp->SetHiddenInGame(false);
+    CollisionComp->SetVisibility(true); 
+    CollisionComp->SetGenerateOverlapEvents(true);
 
     ProjectileMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ProjectileMesh"));
     ProjectileMesh->SetupAttachment(CollisionComp);
     ProjectileMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision); 
     ProjectileMesh->SetRelativeLocation(FVector::ZeroVector);
-    //ProjectileMesh->SetRelativeScale3D(FVector(1.f)); // or whatever size you want
-    //RootComponent = ProjectileMesh;
 
 
     static ConstructorHelpers::FObjectFinder<UStaticMesh> MeshAsset(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
@@ -34,18 +39,16 @@ AShipProjectile::AShipProjectile()
     }
 
     ProjectileMesh->SetSimulatePhysics(false);
-    //ProjectileMesh->SetNotifyRigidBodyCollision(true);
-    //ProjectileMesh->BodyInstance.SetCollisionProfileName("BlockAllDynamic");
-    CollisionComp->OnComponentHit.AddDynamic(this, &AShipProjectile::OnHit);
 
     // Movement
     ProjectileMovement = CreateDefaultSubobject<UProjectileMovementComponent>(TEXT("ProjectileMovement"));
-    //ProjectileMovement->bInitialVelocityInLocalSpace = false;
-
+    ProjectileMovement->SetUpdatedComponent(CollisionComp);
     ProjectileMovement->InitialSpeed = 13000.f;
     ProjectileMovement->MaxSpeed = 13000.f;
     ProjectileMovement->bRotationFollowsVelocity = true;
     ProjectileMovement->ProjectileGravityScale = 0.f; 
+    ProjectileMovement->bAutoActivate = false;
+    ProjectileMovement->bSweepCollision = true;
 }
 
 // Called when the game starts or when spawned
@@ -56,21 +59,34 @@ void AShipProjectile::BeginPlay()
     {
         CollisionComp->IgnoreActorWhenMoving(MyOwner, true);
     }
-    SetLifeSpan(LifeTime);
+    SetLifeSpan(LifeTime); 
 }
 
 // Called every frame
 void AShipProjectile::Tick(float DeltaTime)
 {
-	Super::Tick(DeltaTime);
+    Super::Tick(DeltaTime);
 
+    DrawDebugSphere(
+        GetWorld(),
+        CollisionComp->GetComponentLocation(),
+        CollisionComp->GetScaledSphereRadius(),
+        12,
+        FColor::Red,
+        false,
+        -1.f, // draw for 1 frame only
+        0,
+        1.f
+    );
 }
 
 void AShipProjectile::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
 {
+    UE_LOG(LogTemp, Warning, TEXT("in projectile onhit"));
 
     if (OtherActor && OtherActor != this && OtherComp && OtherActor != OwnerShip)
     {
+        UE_LOG(LogTemp, Warning, TEXT("hit something"));
         // Apply damage
         UGameplayStatics::ApplyDamage(OtherActor, Damage, GetInstigatorController(), this, UDamageType::StaticClass());
         Explode();
@@ -120,5 +136,6 @@ void AShipProjectile::InitProjectile(AFlyingShip* ownerShip, FVector weaponForwa
             FVector shipVelocity = OwnerShip->GetVelocity();
             ProjectileMovement->Velocity += shipVelocity;
         }
+        ProjectileMovement->Activate(true);
     }
 }
