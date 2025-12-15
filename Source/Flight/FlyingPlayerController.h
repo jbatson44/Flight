@@ -29,6 +29,7 @@ private:
 	void Yaw(float Value);
 	void Roll(float Value);
 	void OnFire();
+	void OnTarget();
 	//void OnBoostPressed();
 	//void FirePressed();
 	class AFlyingPlayerShip* ControlledShip;

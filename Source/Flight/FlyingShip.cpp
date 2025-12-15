@@ -59,6 +59,17 @@ void AFlyingShip::BeginPlay()
 void AFlyingShip::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
+    if (HasValidTarget())
+    {
+        // Implement any behavior when a valid target is present
+        UE_LOG(
+            LogTemp,
+            Warning,
+            TEXT("Current Target: %s (%s)"),
+            *CurrentTarget->GetName(),
+            *CurrentTarget->GetClass()->GetName()
+        );
+	}
 }
 
 void AFlyingShip::AddThrust(float Value)
@@ -156,4 +167,41 @@ void AFlyingShip::Explode()
             GetActorLocation()
         );
     }
+}
+
+AActor* AFlyingShip::AcquireTarget()
+{
+    FVector Start = GetActorLocation();
+    FVector End = Start + GetActorForwardVector() * MaxTargetRange;
+
+    FHitResult Hit;
+    FCollisionQueryParams Params;
+    Params.AddIgnoredActor(this);
+
+    bool bHit = UKismetSystemLibrary::LineTraceSingle(
+        GetWorld(),
+        Start,
+        End,
+        UEngineTypes::ConvertToTraceType(ECC_Pawn),
+        false,
+        TArray<AActor*>({ this }),
+        EDrawDebugTrace::ForDuration,
+        Hit,
+        true
+    );
+    if (bHit && Hit.GetActor())
+    {
+        CurrentTarget = Hit.GetActor();
+    }
+    else
+    {
+        CurrentTarget = nullptr;
+    }
+
+    return CurrentTarget;
+}
+
+bool AFlyingShip::HasValidTarget() const
+{
+    return IsValid(CurrentTarget);
 }

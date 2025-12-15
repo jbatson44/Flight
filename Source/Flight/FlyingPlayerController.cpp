@@ -27,6 +27,7 @@ void AFlyingPlayerController::SetupInputComponent()
     InputComponent->BindAxis("Yaw", this, &AFlyingPlayerController::Yaw);
     InputComponent->BindAxis("Roll", this, &AFlyingPlayerController::Roll);
     InputComponent->BindAction("Fire", IE_Pressed, this, &AFlyingPlayerController::OnFire);
+    InputComponent->BindAction("Target", IE_Pressed, this, &AFlyingPlayerController::OnTarget);
 }
 
 void AFlyingPlayerController::Tick(float DeltaTime)
@@ -82,5 +83,13 @@ void AFlyingPlayerController::OnFire()
     if (ControlledShip)
     {
         ControlledShip->Fire();
+    }
+}
+
+void AFlyingPlayerController::OnTarget()
+{
+    if (ControlledShip)
+    {
+        ControlledShip->AcquireTarget();
     }
 }

@@ -54,6 +54,9 @@ protected:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
     float YawRate = 20.0f;
 
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Targeting")
+    float MaxTargetRange = 20000.0f;
+
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Movement")
     UFlyingShipMovement* MovementComponent;
 
@@ -69,9 +72,8 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
 	UHealthComponent* HealthComponent;
 
-
-    bool bIsBoosting = false;
-    FTimerHandle BoostTimerHandle;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Targeting")
+    AActor* CurrentTarget;
 
 public:
     virtual void AddThrust(float Value);
@@ -93,4 +95,8 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
     USoundBase* ExplosionSound;
     virtual void Explode();
+
+    AActor* AcquireTarget();
+
+    bool HasValidTarget() const;
 };
