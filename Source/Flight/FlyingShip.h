@@ -88,6 +88,7 @@ public:
     UFUNCTION()
     virtual void OnDeath();
 
+	float GetMaxTargetRange() const { return MaxTargetRange; }
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
     UParticleSystem* ExplosionEffect;

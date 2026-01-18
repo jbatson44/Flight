@@ -117,30 +117,62 @@ void AFlyingPlayerController::UpdateCrosshair(float DeltaTime)
     if (!CrosshairImage || !ControlledShip)
         return;
 
-    // Project the ship's forward direction (or camera)
-    FVector Start = ControlledShip->GetActorLocation();
-    FVector End = Start + ControlledShip->GetActorForwardVector() * 10000.f;
-    DrawDebugLine(
-        GetWorld(),
+    UWorld* World = GetWorld();
+    if (!World)
+        return;
+
+    const FVector Start = ControlledShip->GetActorLocation();
+    const FVector Forward = ControlledShip->GetActorForwardVector();
+    const FVector TraceEnd = Start + Forward * ControlledShip->GetMaxTargetRange();
+
+    FHitResult HitResult;
+    FCollisionQueryParams Params;
+    Params.AddIgnoredActor(ControlledShip);
+    Params.bTraceComplex = true;
+
+    bool bHit = World->LineTraceSingleByChannel(
+        HitResult,
         Start,
-        End,
-        FColor::Red,    // Color
-        false,          // bPersistentLines (false = disappears after one frame)
-        0.0f,           // LifeTime (0 = single frame)
-        0,              // Depth priority
-        2.0f            // Thickness
+        TraceEnd,
+        ECC_Visibility,
+        Params
     );
 
+    // Final aim point
+    const FVector AimWorldPos = bHit ? HitResult.ImpactPoint : TraceEnd;
+
+    // Debug line
+    DrawDebugLine(
+        World,
+        Start,
+        AimWorldPos,
+        bHit ? FColor::Green : FColor::Red,
+        false,
+        0.f,
+        0,
+        2.f
+    );
 
     FVector2D TargetScreenPos;
-    if (ProjectWorldLocationToScreen(End, TargetScreenPos))
+    if (ProjectWorldLocationToScreen(AimWorldPos, TargetScreenPos))
     {
         CrosshairScreenPos = FMath::Vector2DInterpTo(CrosshairScreenPos, TargetScreenPos, DeltaTime, 10.f);
 
         // Move the widget
-        CrosshairWidget->SetPositionInViewport(TargetScreenPos, false);
+        CrosshairWidget->SetPositionInViewport(CrosshairScreenPos, false);
         CrosshairWidget->SetAlignmentInViewport(FVector2D(0.5f, 0.5f));
 
+        // Example reaction
+        if (bHit)
+        {
+            // Change crosshair color / size / animation here
+            // Example:
+            // CrosshairImage->SetColorAndOpacity(FLinearColor::Red);
+        }
+        else
+        {
+            // CrosshairImage->SetColorAndOpacity(FLinearColor::White);
+        }
 
         // Debug print
         if (GEngine)
@@ -163,6 +195,16 @@ void AFlyingPlayerController::UpdateCrosshair(float DeltaTime)
         // Smooth interpolation
         if (UCanvasPanelSlot* CanvasSlot = Cast<UCanvasPanelSlot>(CrosshairImage->Slot))
         {
+            if (bHit)
+            {
+                // e.g. red when aiming enemy, yellow on geometry, etc.
+                CrosshairImage->SetColorAndOpacity(FLinearColor::Red);
+                // or Slot->SetSize(FVector2D(48,48)); bigger
+            }
+            else
+            {
+                CrosshairImage->SetColorAndOpacity(FLinearColor::White);
+            }
             //FVector2D CurrentPos = CanvasSlot->GetPosition();
             //FVector2D NewPos = FMath::Vector2DInterpTo(CurrentPos, TargetScreenPos - CanvasSlot->GetSize() / 2, DeltaTime, 10.f);
             //CanvasSlot->SetPosition(NewPos);
