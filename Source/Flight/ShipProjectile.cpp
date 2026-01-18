@@ -66,18 +66,6 @@ void AShipProjectile::BeginPlay()
 void AShipProjectile::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
-
-    DrawDebugSphere(
-        GetWorld(),
-        CollisionComp->GetComponentLocation(),
-        CollisionComp->GetScaledSphereRadius(),
-        12,
-        FColor::Red,
-        false,
-        -1.f, // draw for 1 frame only
-        0,
-        1.f
-    );
 }
 
 void AShipProjectile::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
@@ -124,9 +112,6 @@ void AShipProjectile::InitProjectile(AFlyingShip* ownerShip, FVector weaponForwa
     OwnerShip = ownerShip;
     if (ProjectileMovement)
     {
-        //ProjectileMovement->InitialSpeed = ProjectileSpeed;
-        //ProjectileMovement->MaxSpeed = ProjectileSpeed;
-
         // start moving in ship's facing direction
         ProjectileMovement->Velocity = weaponForwardVector * ProjectileMovement->MaxSpeed;
 

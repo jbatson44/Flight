@@ -1,13 +1,30 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
-
 #include "FlyingPlayerController.h"
+#include "Blueprint/UserWidget.h"
+#include <Blueprint/WidgetLayoutLibrary.h>
+#include "Components/CanvasPanelSlot.h"
 
 AFlyingPlayerController::AFlyingPlayerController()
 {
     bShowMouseCursor = false;
     bEnableClickEvents = false;
     bEnableMouseOverEvents = false;
+}
+void AFlyingPlayerController::BeginPlay()
+{
+    Super::BeginPlay();
+
+    if (CrosshairWidgetClass)
+    {
+        CrosshairWidget = CreateWidget(this, CrosshairWidgetClass);
+        if (CrosshairWidget)
+        {
+            CrosshairWidget->AddToViewport();
+            CrosshairImage = Cast<UImage>(CrosshairWidget->GetWidgetFromName("CrosshairImage"));
+
+        }
+    }
 }
 
 void AFlyingPlayerController::SetupInputComponent()
@@ -39,6 +56,7 @@ void AFlyingPlayerController::Tick(float DeltaTime)
     {
         ControlledShip = Cast<AFlyingPlayerShip>(GetPawn());
     }
+    UpdateCrosshair(DeltaTime);
 }
 
 void AFlyingPlayerController::MoveForward(float Value)
@@ -91,5 +109,74 @@ void AFlyingPlayerController::OnTarget()
     if (ControlledShip)
     {
         ControlledShip->AcquireTarget();
+    }
+}
+
+void AFlyingPlayerController::UpdateCrosshair(float DeltaTime)
+{
+    if (!CrosshairImage || !ControlledShip)
+        return;
+
+    // Project the ship's forward direction (or camera)
+    FVector Start = ControlledShip->GetActorLocation();
+    FVector End = Start + ControlledShip->GetActorForwardVector() * 10000.f;
+    DrawDebugLine(
+        GetWorld(),
+        Start,
+        End,
+        FColor::Red,    // Color
+        false,          // bPersistentLines (false = disappears after one frame)
+        0.0f,           // LifeTime (0 = single frame)
+        0,              // Depth priority
+        2.0f            // Thickness
+    );
+
+
+    FVector2D TargetScreenPos;
+    if (ProjectWorldLocationToScreen(End, TargetScreenPos))
+    {
+        CrosshairScreenPos = FMath::Vector2DInterpTo(CrosshairScreenPos, TargetScreenPos, DeltaTime, 10.f);
+
+        // Move the widget
+        CrosshairWidget->SetPositionInViewport(TargetScreenPos, false);
+        CrosshairWidget->SetAlignmentInViewport(FVector2D(0.5f, 0.5f));
+
+
+        // Debug print
+        if (GEngine)
+        {
+            FVector2D ScreenPos = TargetScreenPos;
+            GEngine->AddOnScreenDebugMessage(-1, 0.f, FColor::Red, FString::Printf(TEXT("X")));
+            int32 ViewportX, ViewportY;
+            GetViewportSize(ViewportX, ViewportY); // fills integers
+
+            FVector2D ViewportSize((float)ViewportX, (float)ViewportY); // convert to float if needed
+
+            FString DebugText = FString::Printf(
+                TEXT("CrosshairWidget Pos: (%.1f, %.1f)  TargetScreenPos: (%.1f, %.1f)  Viewport Max: (%.1f, %.1f)"),
+                CrosshairScreenPos.X, CrosshairScreenPos.Y,
+                TargetScreenPos.X, TargetScreenPos.Y,
+                ViewportSize.X, ViewportSize.Y
+            );
+            GEngine->AddOnScreenDebugMessage(-1, 0.f, FColor::Yellow, DebugText);
+        }
+        // Smooth interpolation
+        if (UCanvasPanelSlot* CanvasSlot = Cast<UCanvasPanelSlot>(CrosshairImage->Slot))
+        {
+            //FVector2D CurrentPos = CanvasSlot->GetPosition();
+            //FVector2D NewPos = FMath::Vector2DInterpTo(CurrentPos, TargetScreenPos - CanvasSlot->GetSize() / 2, DeltaTime, 10.f);
+            //CanvasSlot->SetPosition(NewPos);
+
+            //// Debug
+            //if (GEngine)
+            //{
+            //    FString DebugText = FString::Printf(
+            //        TEXT("Crosshair Pos: (%.1f, %.1f)  Target Pos: (%.1f, %.1f)"),
+            //        NewPos.X, NewPos.Y,
+            //        TargetScreenPos.X, TargetScreenPos.Y
+            //    );
+            //    GEngine->AddOnScreenDebugMessage(-1, 0.f, FColor::Green, DebugText);
+            //}
+        }
     }
 }
