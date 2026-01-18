@@ -83,7 +83,8 @@ public:
     virtual void AddPitch(float Value);
     virtual void AddRoll(float Value);
 
-	virtual void Fire();
+    virtual void StartFire();
+    virtual void StopFire();
 
     UFUNCTION()
     virtual void OnDeath();

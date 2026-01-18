@@ -43,7 +43,8 @@ void AFlyingPlayerController::SetupInputComponent()
     InputComponent->BindAxis("Pitch", this, &AFlyingPlayerController::Pitch);
     InputComponent->BindAxis("Yaw", this, &AFlyingPlayerController::Yaw);
     InputComponent->BindAxis("Roll", this, &AFlyingPlayerController::Roll);
-    InputComponent->BindAction("Fire", IE_Pressed, this, &AFlyingPlayerController::OnFire);
+    InputComponent->BindAction("Fire", IE_Pressed, this, &AFlyingPlayerController::OnFirePressed);
+    InputComponent->BindAction("Fire", IE_Released, this, &AFlyingPlayerController::OnFireReleased);
     InputComponent->BindAction("Target", IE_Pressed, this, &AFlyingPlayerController::OnTarget);
 }
 
@@ -96,11 +97,19 @@ void AFlyingPlayerController::Roll(float Value)
     //UE_LOG(LogTemp, Warning, TEXT("Roll!"));
 }
 
-void AFlyingPlayerController::OnFire()
+void AFlyingPlayerController::OnFirePressed()
 {
     if (ControlledShip)
     {
-        ControlledShip->Fire();
+        ControlledShip->StartFire();
+    }
+}
+
+void AFlyingPlayerController::OnFireReleased()
+{
+    if (ControlledShip)
+    {
+        ControlledShip->StopFire();
     }
 }
 
@@ -141,8 +150,8 @@ void AFlyingPlayerController::UpdateCrosshair(float DeltaTime)
     // Final aim point
     const FVector AimWorldPos = bHit ? HitResult.ImpactPoint : TraceEnd;
 
-    // Debug line
-    DrawDebugLine(
+	// KEEP: Ship aiming debug line
+    /*DrawDebugLine(
         World,
         Start,
         AimWorldPos,
@@ -174,27 +183,10 @@ void AFlyingPlayerController::UpdateCrosshair(float DeltaTime)
             // CrosshairImage->SetColorAndOpacity(FLinearColor::White);
         }
 
-        // Debug print
-        if (GEngine)
-        {
-            FVector2D ScreenPos = TargetScreenPos;
-            GEngine->AddOnScreenDebugMessage(-1, 0.f, FColor::Red, FString::Printf(TEXT("X")));
-            int32 ViewportX, ViewportY;
-            GetViewportSize(ViewportX, ViewportY); // fills integers
-
-            FVector2D ViewportSize((float)ViewportX, (float)ViewportY); // convert to float if needed
-
-            FString DebugText = FString::Printf(
-                TEXT("CrosshairWidget Pos: (%.1f, %.1f)  TargetScreenPos: (%.1f, %.1f)  Viewport Max: (%.1f, %.1f)"),
-                CrosshairScreenPos.X, CrosshairScreenPos.Y,
-                TargetScreenPos.X, TargetScreenPos.Y,
-                ViewportSize.X, ViewportSize.Y
-            );
-            GEngine->AddOnScreenDebugMessage(-1, 0.f, FColor::Yellow, DebugText);
-        }
         // Smooth interpolation
         if (UCanvasPanelSlot* CanvasSlot = Cast<UCanvasPanelSlot>(CrosshairImage->Slot))
         {
+			// TODO: change crosshair appearance based on hit result
             if (bHit)
             {
                 // e.g. red when aiming enemy, yellow on geometry, etc.
@@ -205,20 +197,6 @@ void AFlyingPlayerController::UpdateCrosshair(float DeltaTime)
             {
                 CrosshairImage->SetColorAndOpacity(FLinearColor::White);
             }
-            //FVector2D CurrentPos = CanvasSlot->GetPosition();
-            //FVector2D NewPos = FMath::Vector2DInterpTo(CurrentPos, TargetScreenPos - CanvasSlot->GetSize() / 2, DeltaTime, 10.f);
-            //CanvasSlot->SetPosition(NewPos);
-
-            //// Debug
-            //if (GEngine)
-            //{
-            //    FString DebugText = FString::Printf(
-            //        TEXT("Crosshair Pos: (%.1f, %.1f)  Target Pos: (%.1f, %.1f)"),
-            //        NewPos.X, NewPos.Y,
-            //        TargetScreenPos.X, TargetScreenPos.Y
-            //    );
-            //    GEngine->AddOnScreenDebugMessage(-1, 0.f, FColor::Green, DebugText);
-            //}
         }
     }
 }

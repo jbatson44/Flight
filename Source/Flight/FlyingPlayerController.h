@@ -38,7 +38,8 @@ private:
 	void Pitch(float Value);
 	void Yaw(float Value);
 	void Roll(float Value);
-	void OnFire();
+	void OnFirePressed();
+	void OnFireReleased();
 	void OnTarget();
 	void UpdateCrosshair(float DeltaTime);
 	//void OnBoostPressed();

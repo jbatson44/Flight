@@ -130,11 +130,19 @@ void AFlyingShip::AddRoll(float Value)
     AddActorLocalRotation(FRotator(0.f, 0.f, Value * RollRate * GetWorld()->GetDeltaSeconds()));
 }
 
-void AFlyingShip::Fire()
+void AFlyingShip::StartFire()
 {
     if (Weapon)
     {
-		Weapon->Fire();
+        Weapon->StartFire();
+    }
+}
+
+void AFlyingShip::StopFire()
+{
+    if (Weapon)
+    {
+        Weapon->StopFire();
     }
 }
 

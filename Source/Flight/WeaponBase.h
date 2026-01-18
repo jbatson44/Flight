@@ -28,5 +28,6 @@ public:
 	AFlyingShip* OwnerShip;
 
 	virtual void Fire();
-
+	virtual void StartFire() { Fire(); }
+	virtual void StopFire() {}
 };
