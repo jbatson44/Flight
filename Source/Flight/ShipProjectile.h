@@ -35,6 +35,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
 	USoundBase* ExplosionSound;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
+	float ExplosionSoundVolume = 1.f;
+
 	UPROPERTY(VisibleAnywhere, Category= "Components")
 	class UProjectileMovementComponent* ProjectileMovement;
 

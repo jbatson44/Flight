@@ -97,8 +97,4 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
     USoundBase* ExplosionSound;
     virtual void Explode();
-
-    AActor* AcquireTarget();
-
-    bool HasValidTarget() const;
 };

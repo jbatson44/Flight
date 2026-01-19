@@ -1,9 +1,11 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 #include "FlyingPlayerController.h"
+#include "FlyingAiShip.h"
 #include "Blueprint/UserWidget.h"
 #include <Blueprint/WidgetLayoutLibrary.h>
 #include "Components/CanvasPanelSlot.h"
+#include "EngineUtils.h"
 
 AFlyingPlayerController::AFlyingPlayerController()
 {
@@ -23,6 +25,19 @@ void AFlyingPlayerController::BeginPlay()
             CrosshairWidget->AddToViewport();
             CrosshairImage = Cast<UImage>(CrosshairWidget->GetWidgetFromName("CrosshairImage"));
 
+        }
+    }
+    if (TargetIndicatorClass)
+    {
+        TargetIndicatorWidget = CreateWidget<UUserWidget>(
+            this,
+            TargetIndicatorClass
+        );
+
+        if (TargetIndicatorWidget)
+        {
+            TargetIndicatorWidget->AddToViewport();
+            TargetIndicatorWidget->SetVisibility(ESlateVisibility::Hidden);
         }
     }
 }
@@ -45,7 +60,8 @@ void AFlyingPlayerController::SetupInputComponent()
     InputComponent->BindAxis("Roll", this, &AFlyingPlayerController::Roll);
     InputComponent->BindAction("Fire", IE_Pressed, this, &AFlyingPlayerController::OnFirePressed);
     InputComponent->BindAction("Fire", IE_Released, this, &AFlyingPlayerController::OnFireReleased);
-    InputComponent->BindAction("Target", IE_Pressed, this, &AFlyingPlayerController::OnTarget);
+    InputComponent->BindAction("SetTarget", IE_Pressed, this, &AFlyingPlayerController::LockTarget);
+    InputComponent->BindAction("ClearTarget", IE_Pressed, this, &AFlyingPlayerController::ClearTarget);
 }
 
 void AFlyingPlayerController::Tick(float DeltaTime)
@@ -58,6 +74,8 @@ void AFlyingPlayerController::Tick(float DeltaTime)
         ControlledShip = Cast<AFlyingPlayerShip>(GetPawn());
     }
     UpdateCrosshair(DeltaTime);
+    UpdateTargetCandidate();
+    UpdateTargetIndicator();
 }
 
 void AFlyingPlayerController::MoveForward(float Value)
@@ -113,13 +131,6 @@ void AFlyingPlayerController::OnFireReleased()
     }
 }
 
-void AFlyingPlayerController::OnTarget()
-{
-    if (ControlledShip)
-    {
-        ControlledShip->AcquireTarget();
-    }
-}
 
 void AFlyingPlayerController::UpdateCrosshair(float DeltaTime)
 {
@@ -160,8 +171,17 @@ void AFlyingPlayerController::UpdateCrosshair(float DeltaTime)
         0.f,
         0,
         2.f
-    );
-
+    );*/
+    //if (bHit && HitResult.GetActor()->IsA(AFlyingAiShip::StaticClass()))
+    //{
+    //    ControlledShip->SetCurrentTarget(HitResult.GetActor());
+    //    TargetIndicatorWidget->SetVisibility(ESlateVisibility::Visible);
+    //}
+    //else
+    //{
+    //    ControlledShip->SetCurrentTarget(nullptr);
+    //    TargetIndicatorWidget->SetVisibility(ESlateVisibility::Hidden);
+    //}
     FVector2D TargetScreenPos;
     if (ProjectWorldLocationToScreen(AimWorldPos, TargetScreenPos))
     {
@@ -198,5 +218,128 @@ void AFlyingPlayerController::UpdateCrosshair(float DeltaTime)
                 CrosshairImage->SetColorAndOpacity(FLinearColor::White);
             }
         }
+    }
+}
+
+void AFlyingPlayerController::UpdateTargetIndicator()
+{
+    if (!ControlledShip->GetCurrentTarget() || !TargetIndicatorWidget)
+        return;
+
+    AActor* TargetActor = ControlledShip->GetCurrentTarget();
+    AFlyingAiShip* TargetShip = Cast<AFlyingAiShip>(TargetActor);
+
+    if (!TargetShip)
+        return;
+
+    FVector WorldPos = TargetShip->GetTargetPoint();
+
+    // Optional: offset to center / head of ship
+    //WorldPos += FVector(0.f, 0.f, 100.f);
+
+    FVector2D ScreenPos;
+    if (ProjectWorldLocationToScreen(WorldPos, ScreenPos))
+    {
+        TargetIndicatorWidget->SetPositionInViewport(
+            ScreenPos,
+            false
+        );
+    }
+}
+
+void AFlyingPlayerController::LockTarget()
+{
+    if (PendingTarget && 
+        ControlledShip &&
+        PendingTarget != ControlledShip->GetCurrentTarget())
+    {
+		ClearTarget();
+        ControlledShip->SetCurrentTarget(PendingTarget);
+
+        // Bind to destruction event
+        PendingTarget->OnDestroyed.AddDynamic(
+            this,
+            &AFlyingPlayerController::OnTargetDestroyed
+        );
+
+        PendingTarget = nullptr;
+
+        // Switch indicator to "locked" state
+        TargetIndicatorWidget->SetVisibility(ESlateVisibility::Visible);
+
+        // Optional: play sound, haptic, etc
+    }
+}
+
+void AFlyingPlayerController::ClearTarget()
+{
+    if (!ControlledShip)
+        return;
+
+    AActor* CurrentTarget = ControlledShip->GetCurrentTarget();
+    if (CurrentTarget)
+    {
+        CurrentTarget->OnDestroyed.RemoveDynamic(
+            this,
+            &AFlyingPlayerController::OnTargetDestroyed
+        );
+    }
+
+    ControlledShip->SetCurrentTarget(nullptr);
+
+    if (TargetIndicatorWidget)
+    {
+        TargetIndicatorWidget->SetVisibility(ESlateVisibility::Hidden);
+    }
+}
+
+void AFlyingPlayerController::UpdateTargetCandidate()
+{
+    PendingTarget = nullptr;
+
+    if (!ControlledShip)
+        return;
+
+    FVector2D CrosshairPos = CrosshairScreenPos;
+    float BestDistSq = TargetLockRadiusPixels * TargetLockRadiusPixels;
+
+    for (TActorIterator<AFlyingAiShip> It(GetWorld()); It; ++It)
+    {
+        AFlyingAiShip* Enemy = *It;
+        if (!Enemy)
+            continue;
+
+        // World distance check
+        float WorldDist = FVector::Distance(
+            ControlledShip->GetActorLocation(),
+            Enemy->GetActorLocation()
+        );
+
+        if (WorldDist > MaxTargetDistance)
+            continue;
+
+        FVector2D EnemyScreenPos;
+        if (!ProjectWorldLocationToScreen(
+            Enemy->GetActorLocation(),
+            EnemyScreenPos))
+            continue;
+
+        float ScreenDistSq =
+            FVector2D::DistSquared(EnemyScreenPos, CrosshairPos);
+
+        if (ScreenDistSq < BestDistSq)
+        {
+            BestDistSq = ScreenDistSq;
+            PendingTarget = Enemy;
+        }
+    }
+}
+
+void AFlyingPlayerController::OnTargetDestroyed(AActor* DestroyedActor)
+{
+    // Safety check: only react if this is OUR target
+    if (ControlledShip && DestroyedActor == ControlledShip->GetCurrentTarget())
+    {
+        ClearTarget();
     }
 }

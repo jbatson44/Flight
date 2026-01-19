@@ -102,7 +102,8 @@ void AShipProjectile::Explode()
         UGameplayStatics::PlaySoundAtLocation(
             this,
             ExplosionSound,
-            GetActorLocation()
+            GetActorLocation(),
+            ExplosionSoundVolume
         );
     }
 }

@@ -31,6 +31,24 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	UImage* CrosshairImage;
 
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<UUserWidget> TargetIndicatorClass;
+
+	UPROPERTY()
+	UUserWidget* TargetIndicatorWidget;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Targeting")
+	float TargetLockRadiusPixels = 500.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Targeting")
+	float MaxTargetDistance = 100000.f;
+
+	UPROPERTY()
+	AActor* PendingTarget;
+
+	UFUNCTION()
+	void OnTargetDestroyed(AActor* DestroyedActor);
+
 private:
 	void MoveForward(float Value);
 	void MoveUp(float Value);
@@ -40,8 +58,11 @@ private:
 	void Roll(float Value);
 	void OnFirePressed();
 	void OnFireReleased();
-	void OnTarget();
+	void LockTarget();
+	void ClearTarget();
+	void UpdateTargetCandidate();
 	void UpdateCrosshair(float DeltaTime);
+	void UpdateTargetIndicator();
 	//void OnBoostPressed();
 	//void FirePressed();
 	class AFlyingPlayerShip* ControlledShip;
