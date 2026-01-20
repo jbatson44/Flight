@@ -39,6 +39,9 @@ public:
     UFUNCTION(BlueprintPure, Category = "Health")
     float GetHealth() const { return CurrentHealth; }
 
+
+    float GetHealthPercentage() const { return CurrentHealth / MaxHealth; }
+
     UPROPERTY(BlueprintAssignable)
     FOnDeathSignature OnDeath;
 };

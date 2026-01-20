@@ -17,6 +17,26 @@ void AFlyingPlayerController::BeginPlay()
 {
     Super::BeginPlay();
 
+
+    ControlledShip = Cast<AFlyingPlayerShip>(GetPawn());
+
+    if (PlayerHUDClass)
+    {
+        PlayerHUD = CreateWidget<UPlayerHUDWidget>(this, PlayerHUDClass);
+        if (PlayerHUD)
+        {
+            PlayerHUD->AddToViewport();
+        }
+    }
+
+    if (ControlledShip)
+    {
+        UpdatePlayerHealthDisplay();
+        ControlledShip->OnTakeAnyDamage.AddDynamic(
+            this,
+            &AFlyingPlayerController::OnPlayerDamaged
+        );
+    }
     if (CrosshairWidgetClass)
     {
         CrosshairWidget = CreateWidget(this, CrosshairWidgetClass);
@@ -47,7 +67,7 @@ void AFlyingPlayerController::SetupInputComponent()
     Super::SetupInputComponent();
 
     // Cache pawn reference once input is available
-    ControlledShip = Cast<AFlyingPlayerShip>(GetPawn());
+    //ControlledShip = Cast<AFlyingPlayerShip>(GetPawn());
 
     check(InputComponent);
 
@@ -69,10 +89,10 @@ void AFlyingPlayerController::Tick(float DeltaTime)
     Super::Tick(DeltaTime);
 
     // Cache pawn (in case possession happens after begin play)
-    if (!ControlledShip)
+    /*if (!ControlledShip)
     {
         ControlledShip = Cast<AFlyingPlayerShip>(GetPawn());
-    }
+    }*/
     UpdateCrosshair(DeltaTime);
     UpdateTargetCandidate();
     UpdateTargetIndicator();
@@ -80,7 +100,7 @@ void AFlyingPlayerController::Tick(float DeltaTime)
 
 void AFlyingPlayerController::MoveForward(float Value)
 {
-    if (!ControlledShip) ControlledShip = Cast<AFlyingPlayerShip>(GetPawn());
+   // if (!ControlledShip) ControlledShip = Cast<AFlyingPlayerShip>(GetPawn());
     if (ControlledShip) ControlledShip->SetThrottle(Value);
 }
 
@@ -228,6 +248,17 @@ void AFlyingPlayerController::LockTarget()
             &AFlyingPlayerController::OnTargetDestroyed
         );
 
+        AFlyingAiShip* TargetShip = Cast<AFlyingAiShip>(PendingTarget);
+        if (TargetShip)
+        {
+			PlayerHUD->ShowTargetHealth();
+			UpdateTargetHealthDisplay();
+            TargetShip->OnTakeAnyDamage.AddDynamic(
+                this,
+                &AFlyingPlayerController::OnTargetDamaged
+            );
+        }
+
         PendingTarget = nullptr;
 
         // Switch indicator to "locked" state
@@ -245,9 +276,14 @@ void AFlyingPlayerController::ClearTarget()
     AActor* CurrentTarget = ControlledShip->GetCurrentTarget();
     if (CurrentTarget)
     {
+        PlayerHUD->HideTargetHealth();
         CurrentTarget->OnDestroyed.RemoveDynamic(
             this,
             &AFlyingPlayerController::OnTargetDestroyed
+        );
+        CurrentTarget->OnTakeAnyDamage.RemoveDynamic(
+            this,
+            &AFlyingPlayerController::OnTargetDamaged
         );
     }
 
@@ -308,4 +344,51 @@ void AFlyingPlayerController::OnTargetDestroyed(AActor* DestroyedActor)
     {
         ClearTarget();
     }
+}
+
+void AFlyingPlayerController::OnPlayerDamaged(
+    AActor* DamagedActor,
+    float Damage,
+    const UDamageType* DamageType,
+    AController* InstigatedBy,
+    AActor* DamageCauser
+)
+{
+    UpdatePlayerHealthDisplay();
+}
+
+void AFlyingPlayerController::UpdatePlayerHealthDisplay() {
+    if (ControlledShip && PlayerHUD)
+    {
+        float HealthPercent = ControlledShip->GetHealthComponent()->GetHealthPercentage();
+        PlayerHUD->SetPlayerHealth(HealthPercent);
+    }
+}
+
+void AFlyingPlayerController::OnTargetDamaged(
+    AActor* DamagedActor,
+    float Damage,
+    const UDamageType* DamageType,
+    AController* InstigatedBy,
+    AActor* DamageCauser
+)
+{
+    UpdateTargetHealthDisplay();
+}
+
+void AFlyingPlayerController::UpdateTargetHealthDisplay()
+{
+    if (!ControlledShip || !PlayerHUD)
+        return;
+
+    AFlyingAiShip* TargetShip =
+        Cast<AFlyingAiShip>(ControlledShip->GetCurrentTarget());
+
+    if (!TargetShip)
+        return;
+
+    float HealthPercent =
+        TargetShip->GetHealthComponent()->GetHealthPercentage();
+
+    PlayerHUD->SetTargetHealth(HealthPercent);
 }

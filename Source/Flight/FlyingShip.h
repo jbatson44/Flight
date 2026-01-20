@@ -89,6 +89,8 @@ public:
     UFUNCTION()
     virtual void OnDeath();
 
+	UHealthComponent* GetHealthComponent() const { return HealthComponent; }
+
 	float GetMaxTargetRange() const { return MaxTargetRange; }
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")

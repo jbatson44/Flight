@@ -14,7 +14,7 @@ AFlyingShip::AFlyingShip()
     PrimaryActorTick.bCanEverTick = true;
 
 
-    SetCanBeDamaged(true); // <-- Add this
+    SetCanBeDamaged(true);
 
     // Create mesh and set as root
     ShipMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ShipMesh"));

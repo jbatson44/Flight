@@ -4,6 +4,7 @@
 
 #include <Components/Image.h>
 #include "CoreMinimal.h"
+#include "PlayerHUDWidget.h"
 #include "GameFramework/PlayerController.h"
 #include "FlyingPlayerShip.h"
 #include "FlyingPlayerController.generated.h"
@@ -49,6 +50,30 @@ protected:
 	UFUNCTION()
 	void OnTargetDestroyed(AActor* DestroyedActor);
 
+	UFUNCTION()
+	void OnPlayerDamaged(
+		AActor* DamagedActor,
+		float Damage,
+		const UDamageType* DamageType,
+		AController* InstigatedBy,
+		AActor* DamageCauser
+	);
+
+	UFUNCTION()
+	void OnTargetDamaged(
+		AActor* DamagedActor,
+		float Damage,
+		const UDamageType* DamageType,
+		AController* InstigatedBy,
+		AActor* DamageCauser
+	);
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<UUserWidget> PlayerHUDClass;
+
+	UPROPERTY()
+	UPlayerHUDWidget* PlayerHUD;
+
 private:
 	void MoveForward(float Value);
 	void MoveUp(float Value);
@@ -63,6 +88,8 @@ private:
 	void UpdateTargetCandidate();
 	void UpdateCrosshair(float DeltaTime);
 	void UpdateTargetIndicator();
+	void UpdatePlayerHealthDisplay();
+	void UpdateTargetHealthDisplay();
 	//void OnBoostPressed();
 	//void FirePressed();
 	class AFlyingPlayerShip* ControlledShip;
