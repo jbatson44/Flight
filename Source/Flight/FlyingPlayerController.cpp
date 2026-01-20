@@ -82,37 +82,31 @@ void AFlyingPlayerController::MoveForward(float Value)
 {
     if (!ControlledShip) ControlledShip = Cast<AFlyingPlayerShip>(GetPawn());
     if (ControlledShip) ControlledShip->SetThrottle(Value);
-    //UE_LOG(LogTemp, Warning, TEXT("MoveForward!"));
 }
 
 void AFlyingPlayerController::MoveRight(float Value)
 {
     if (ControlledShip) ControlledShip->SetStrafe(Value);
-    //UE_LOG(LogTemp, Warning, TEXT("MoveRight!"));
 }
 
 void AFlyingPlayerController::MoveUp(float Value)
 {
     if (ControlledShip) ControlledShip->SetVerticalInput(Value);
-    //UE_LOG(LogTemp, Warning, TEXT("MoveRight!"));
 }
 
 void AFlyingPlayerController::Pitch(float Value)
 {
     if (ControlledShip) ControlledShip->SetPitchInput(Value);
-    //UE_LOG(LogTemp, Warning, TEXT("Pitch!"));
 }
 
 void AFlyingPlayerController::Yaw(float Value)
 {
     if (ControlledShip) ControlledShip->SetYawInput(Value);
-    //UE_LOG(LogTemp, Warning, TEXT("Yaw!"));
 }
 
 void AFlyingPlayerController::Roll(float Value)
 {
     if (ControlledShip) ControlledShip->SetRollInput(Value);
-    //UE_LOG(LogTemp, Warning, TEXT("Roll!"));
 }
 
 void AFlyingPlayerController::OnFirePressed()
@@ -172,16 +166,7 @@ void AFlyingPlayerController::UpdateCrosshair(float DeltaTime)
         0,
         2.f
     );*/
-    //if (bHit && HitResult.GetActor()->IsA(AFlyingAiShip::StaticClass()))
-    //{
-    //    ControlledShip->SetCurrentTarget(HitResult.GetActor());
-    //    TargetIndicatorWidget->SetVisibility(ESlateVisibility::Visible);
-    //}
-    //else
-    //{
-    //    ControlledShip->SetCurrentTarget(nullptr);
-    //    TargetIndicatorWidget->SetVisibility(ESlateVisibility::Hidden);
-    //}
+
     FVector2D TargetScreenPos;
     if (ProjectWorldLocationToScreen(AimWorldPos, TargetScreenPos))
     {
@@ -191,32 +176,11 @@ void AFlyingPlayerController::UpdateCrosshair(float DeltaTime)
         CrosshairWidget->SetPositionInViewport(CrosshairScreenPos, false);
         CrosshairWidget->SetAlignmentInViewport(FVector2D(0.5f, 0.5f));
 
-        // Example reaction
-        if (bHit)
-        {
-            // Change crosshair color / size / animation here
-            // Example:
-            // CrosshairImage->SetColorAndOpacity(FLinearColor::Red);
-        }
-        else
-        {
-            // CrosshairImage->SetColorAndOpacity(FLinearColor::White);
-        }
-
         // Smooth interpolation
         if (UCanvasPanelSlot* CanvasSlot = Cast<UCanvasPanelSlot>(CrosshairImage->Slot))
         {
 			// TODO: change crosshair appearance based on hit result
-            if (bHit)
-            {
-                // e.g. red when aiming enemy, yellow on geometry, etc.
-                CrosshairImage->SetColorAndOpacity(FLinearColor::Red);
-                // or Slot->SetSize(FVector2D(48,48)); bigger
-            }
-            else
-            {
-                CrosshairImage->SetColorAndOpacity(FLinearColor::White);
-            }
+            
         }
     }
 }
@@ -234,12 +198,14 @@ void AFlyingPlayerController::UpdateTargetIndicator()
 
     FVector WorldPos = TargetShip->GetTargetPoint();
 
-    // Optional: offset to center / head of ship
-    //WorldPos += FVector(0.f, 0.f, 100.f);
-
     FVector2D ScreenPos;
     if (ProjectWorldLocationToScreen(WorldPos, ScreenPos))
     {
+        const float ViewportScale =
+            UWidgetLayoutLibrary::GetViewportScale(this);
+
+        ScreenPos /= ViewportScale;
+
         TargetIndicatorWidget->SetPositionInViewport(
             ScreenPos,
             false
