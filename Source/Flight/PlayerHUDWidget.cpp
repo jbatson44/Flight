@@ -1,6 +1,7 @@
 #include "PlayerHUDWidget.h"
 #include "PlayerHealthWidget.h"
 #include "TargetHealthWidget.h"
+#include "PlayerAmmoWidget.h"
 
 void UPlayerHUDWidget::SetPlayerHealth(float Percent)
 {
@@ -32,4 +33,13 @@ void UPlayerHUDWidget::HideTargetHealth()
     {
         TargetHealth->SetVisibility(ESlateVisibility::Hidden);
     }
+}
+
+void UPlayerHUDWidget::SetPlayerAmmo(int magazineAmmo, int reserveAmmo)
+{
+    if (PlayerAmmo)
+    {
+        PlayerAmmo->SetAmmoMagazine(magazineAmmo);
+        PlayerAmmo->SetAmmoReserve(reserveAmmo);
+	}
 }

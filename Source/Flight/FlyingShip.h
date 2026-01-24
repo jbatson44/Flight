@@ -91,6 +91,8 @@ public:
 
 	UHealthComponent* GetHealthComponent() const { return HealthComponent; }
 
+	AWeaponBase* GetWeapon() const { return Weapon; }
+
 	float GetMaxTargetRange() const { return MaxTargetRange; }
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
@@ -99,4 +101,11 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
     USoundBase* ExplosionSound;
     virtual void Explode();
+
+
+
+    DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnWeaponEquipped);
+
+    UPROPERTY(BlueprintAssignable)
+    FOnWeaponEquipped OnWeaponEquipped;
 };

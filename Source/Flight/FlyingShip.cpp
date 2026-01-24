@@ -52,6 +52,7 @@ void AFlyingShip::BeginPlay()
         {
 			Weapon->OwnerShip = this;
             Weapon->AttachToComponent(ShipMesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale, "MuzzleSocket");
+            OnWeaponEquipped.Broadcast();
         }
     }
 }

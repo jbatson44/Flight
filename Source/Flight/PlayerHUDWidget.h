@@ -6,6 +6,7 @@
 
 class UPlayerHealthWidget;
 class UTargetHealthWidget;
+class UPlayerAmmoWidget;
 
 UCLASS()
 class FLIGHT_API UPlayerHUDWidget : public UUserWidget
@@ -15,6 +16,9 @@ class FLIGHT_API UPlayerHUDWidget : public UUserWidget
 public:
     UFUNCTION(BlueprintCallable)
     void SetPlayerHealth(float Percent);
+
+    UFUNCTION(BlueprintCallable)
+    void SetPlayerAmmo (int magazineAmmo, int reserveAmmo);
 
     UFUNCTION(BlueprintCallable)
     void SetTargetHealth(float Percent);
@@ -32,4 +36,7 @@ protected:
 
     UPROPERTY(meta = (BindWidget))
     UTargetHealthWidget* TargetHealth;
+
+    UPROPERTY(meta = (BindWidget))
+    UPlayerAmmoWidget* PlayerAmmo;
 };

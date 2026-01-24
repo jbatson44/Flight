@@ -27,7 +27,7 @@ void AFullAutoCannon::StopFire()
     GetWorldTimerManager().ClearTimer(FireTimerHandle);
 }
 
-void AFullAutoCannon::Fire()
+void AFullAutoCannon::HandleFire()
 {
     if (!ProjectileClass || !OwnerShip)
         return;

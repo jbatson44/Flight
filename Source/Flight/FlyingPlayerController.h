@@ -68,6 +68,12 @@ protected:
 		AActor* DamageCauser
 	);
 
+	UFUNCTION()
+	void HandleAmmoChanged();
+
+	UFUNCTION()
+	void HandleWeaponEquipped();
+
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSubclassOf<UUserWidget> PlayerHUDClass;
 
@@ -84,12 +90,14 @@ private:
 	void OnFirePressed();
 	void OnFireReleased();
 	void LockTarget();
+	void Reload();
 	void ClearTarget();
 	void UpdateTargetCandidate();
 	void UpdateCrosshair(float DeltaTime);
 	void UpdateTargetIndicator();
 	void UpdatePlayerHealthDisplay();
 	void UpdateTargetHealthDisplay();
+	void UpdatePlayerAmmoDisplay();
 	//void OnBoostPressed();
 	//void FirePressed();
 	class AFlyingPlayerShip* ControlledShip;

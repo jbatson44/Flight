@@ -17,7 +17,7 @@ class FLIGHT_API AFullAutoCannon : public AWeaponBase
 	public:
 		AFullAutoCannon();
         
-        virtual void Fire() override;
+        virtual void HandleFire() override;
 
         void StartFire();
         void StopFire();

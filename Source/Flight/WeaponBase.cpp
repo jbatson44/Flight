@@ -20,18 +20,39 @@ void AWeaponBase::BeginPlay()
 
 void AWeaponBase::Fire()
 {
-    if (ProjectileClass)
+    if (ProjectileClass && CurrentMagazineAmmo > 0)
     {
-        FActorSpawnParameters SpawnParams;
-        SpawnParams.Owner = this;
-        SpawnParams.Instigator = GetInstigator();
-        FVector SpawnLocation = GetActorLocation() + GetActorForwardVector() * 500.f;
+        CurrentMagazineAmmo--;
+        HandleFire();
 
-        AShipProjectile* projectile = GetWorld()->SpawnActor<AShipProjectile>(ProjectileClass, SpawnLocation, GetActorRotation(), SpawnParams);
+        // ONE guaranteed broadcast
+        OnAmmoChanged.Broadcast();
+    }
+}
 
-        if (projectile)
-        {
-			projectile->InitProjectile(OwnerShip, GetActorForwardVector());
-        }
+void AWeaponBase::HandleFire()
+{
+    FActorSpawnParameters SpawnParams;
+    SpawnParams.Owner = this;
+    SpawnParams.Instigator = GetInstigator();
+    FVector SpawnLocation = GetActorLocation() + GetActorForwardVector() * 500.f;
+
+    AShipProjectile* projectile = GetWorld()->SpawnActor<AShipProjectile>(ProjectileClass, SpawnLocation, GetActorRotation(), SpawnParams);
+    CurrentMagazineAmmo--;
+    if (projectile)
+    {
+        projectile->InitProjectile(OwnerShip, GetActorForwardVector());
+    }
+}
+
+void AWeaponBase::Reload()
+{
+    if (CurrentMagazineAmmo < TotalMagazineAmmo && TotalReserveAmmo > 0)
+    {
+        int AmmoNeeded = TotalMagazineAmmo - CurrentMagazineAmmo;
+        int AmmoToReload = FMath::Min(AmmoNeeded, CurrentReserveAmmo);
+        CurrentMagazineAmmo += AmmoToReload;
+		CurrentReserveAmmo -= AmmoToReload;
+        OnAmmoChanged.Broadcast();
     }
 }

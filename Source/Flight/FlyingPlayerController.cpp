@@ -31,12 +31,19 @@ void AFlyingPlayerController::BeginPlay()
 
     if (ControlledShip)
     {
+        // Bind health
         UpdatePlayerHealthDisplay();
         ControlledShip->OnTakeAnyDamage.AddDynamic(
             this,
             &AFlyingPlayerController::OnPlayerDamaged
         );
+
+        ControlledShip->OnWeaponEquipped.AddDynamic(
+            this,
+            &AFlyingPlayerController::HandleWeaponEquipped
+        );
     }
+
     if (CrosshairWidgetClass)
     {
         CrosshairWidget = CreateWidget(this, CrosshairWidgetClass);
@@ -47,6 +54,7 @@ void AFlyingPlayerController::BeginPlay()
 
         }
     }
+
     if (TargetIndicatorClass)
     {
         TargetIndicatorWidget = CreateWidget<UUserWidget>(
@@ -60,6 +68,16 @@ void AFlyingPlayerController::BeginPlay()
             TargetIndicatorWidget->SetVisibility(ESlateVisibility::Hidden);
         }
     }
+}
+
+void AFlyingPlayerController::HandleWeaponEquipped()
+{
+    ControlledShip->GetWeapon()->OnAmmoChanged.AddDynamic(
+        this,
+        &AFlyingPlayerController::HandleAmmoChanged
+    );
+
+    UpdatePlayerAmmoDisplay();
 }
 
 void AFlyingPlayerController::SetupInputComponent()
@@ -82,6 +100,7 @@ void AFlyingPlayerController::SetupInputComponent()
     InputComponent->BindAction("Fire", IE_Released, this, &AFlyingPlayerController::OnFireReleased);
     InputComponent->BindAction("SetTarget", IE_Pressed, this, &AFlyingPlayerController::LockTarget);
     InputComponent->BindAction("ClearTarget", IE_Pressed, this, &AFlyingPlayerController::ClearTarget);
+    InputComponent->BindAction("Reload", IE_Pressed, this, &AFlyingPlayerController::Reload);
 }
 
 void AFlyingPlayerController::Tick(float DeltaTime)
@@ -235,11 +254,11 @@ void AFlyingPlayerController::UpdateTargetIndicator()
 
 void AFlyingPlayerController::LockTarget()
 {
-    if (PendingTarget && 
+    if (PendingTarget &&
         ControlledShip &&
         PendingTarget != ControlledShip->GetCurrentTarget())
     {
-		ClearTarget();
+        ClearTarget();
         ControlledShip->SetCurrentTarget(PendingTarget);
 
         // Bind to destruction event
@@ -251,8 +270,8 @@ void AFlyingPlayerController::LockTarget()
         AFlyingAiShip* TargetShip = Cast<AFlyingAiShip>(PendingTarget);
         if (TargetShip)
         {
-			PlayerHUD->ShowTargetHealth();
-			UpdateTargetHealthDisplay();
+            PlayerHUD->ShowTargetHealth();
+            UpdateTargetHealthDisplay();
             TargetShip->OnTakeAnyDamage.AddDynamic(
                 this,
                 &AFlyingPlayerController::OnTargetDamaged
@@ -265,6 +284,14 @@ void AFlyingPlayerController::LockTarget()
         TargetIndicatorWidget->SetVisibility(ESlateVisibility::Visible);
 
         // Optional: play sound, haptic, etc
+    }
+}
+
+void AFlyingPlayerController::Reload()
+{
+    if (ControlledShip && ControlledShip->GetWeapon())
+    {
+        ControlledShip->GetWeapon()->Reload();
     }
 }
 
@@ -357,6 +384,12 @@ void AFlyingPlayerController::OnPlayerDamaged(
     UpdatePlayerHealthDisplay();
 }
 
+
+void AFlyingPlayerController::HandleAmmoChanged()
+{
+    UpdatePlayerAmmoDisplay();
+}
+
 void AFlyingPlayerController::UpdatePlayerHealthDisplay() {
     if (ControlledShip && PlayerHUD)
     {
@@ -391,4 +424,14 @@ void AFlyingPlayerController::UpdateTargetHealthDisplay()
         TargetShip->GetHealthComponent()->GetHealthPercentage();
 
     PlayerHUD->SetTargetHealth(HealthPercent);
+}
+
+void AFlyingPlayerController::UpdatePlayerAmmoDisplay()
+{
+    if (ControlledShip && PlayerHUD && ControlledShip->GetWeapon())
+    {
+        int magazineAmmo = ControlledShip->GetWeapon()->GetCurrentMagazineAmmo();
+        int reserveAmmo = ControlledShip->GetWeapon()->GetCurrentReserveAmmo();
+        PlayerHUD->SetPlayerAmmo(magazineAmmo, reserveAmmo);
+    }
 }
