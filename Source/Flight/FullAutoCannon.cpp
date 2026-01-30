@@ -36,7 +36,7 @@ void AFullAutoCannon::HandleFire()
     SpawnParams.Owner = this;
     SpawnParams.Instigator = GetInstigator();
 
-    FVector SpawnLocation = GetActorLocation() + GetActorForwardVector() * 500.f;
+    FVector SpawnLocation = GetMuzzleWorldLocation();
     FRotator SpawnRotation = GetActorRotation();
 
     AShipProjectile* Projectile =

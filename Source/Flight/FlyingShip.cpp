@@ -1,5 +1,6 @@
 #include "FlyingShip.h"
 #include "GameFramework/Actor.h"
+#include "FlyingAiShip.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "Engine/World.h"
 #include <string>
@@ -165,4 +166,70 @@ void AFlyingShip::Explode()
             GetActorLocation()
         );
     }
+}
+bool AFlyingShip::GetAimAssistPoint(FVector& OutAimPoint) const
+{
+    if (!CurrentTarget || !Weapon)
+        return false;
+
+    const FVector ShooterPos = Weapon->GetMuzzleWorldLocation();
+    const FVector ShooterVelocity = GetVelocity();
+
+    const AFlyingAiShip* TargetShip = Cast<AFlyingAiShip>(CurrentTarget);
+    if (!TargetShip)
+        return false;
+
+    const FVector TargetPos = TargetShip->GetTargetPoint();
+    const FVector TargetVelocity = CurrentTarget->GetVelocity();
+
+    const float ProjectileSpeed = Weapon->GetProjectileSpeed();
+
+    const FVector D = TargetPos - ShooterPos;
+    const FVector RelativeVelocity = TargetVelocity;
+
+    const float a =
+        FVector::DotProduct(RelativeVelocity, RelativeVelocity)
+        - ProjectileSpeed * ProjectileSpeed;
+
+    const float b = 2.f * FVector::DotProduct(D, RelativeVelocity);
+    const float c = FVector::DotProduct(D, D);
+
+    constexpr float EPS = 1e-4f;
+
+    // Linear case
+    if (FMath::Abs(a) < EPS)
+    {
+        if (FMath::Abs(b) < EPS)
+            return false;
+
+        const float t = -c / b;
+        if (t <= 0.f)
+            return false;
+
+        OutAimPoint = TargetPos + TargetVelocity * t;
+        return true;
+    }
+
+    const float Discriminant = b * b - 4.f * a * c;
+    if (Discriminant < 0.f)
+        return false;
+
+    const float SqrtDisc = FMath::Sqrt(Discriminant);
+    const float Denominator = 2.f * a;
+
+    float t1 = (-b - SqrtDisc) / Denominator;
+    float t2 = (-b + SqrtDisc) / Denominator;
+
+    float t = TNumericLimits<float>::Max();
+    if (t1 > 0.f) t = t1;
+    if (t2 > 0.f && t2 < t) t = t2;
+
+    if (t == TNumericLimits<float>::Max())
+        return false;
+
+    constexpr float MaxLeadTime = 5.f;
+    t = FMath::Clamp(t, 0.f, MaxLeadTime);
+
+    OutAimPoint = TargetPos + TargetVelocity * t;
+    return true;
 }

@@ -38,6 +38,13 @@ protected:
 	UPROPERTY()
 	UUserWidget* TargetIndicatorWidget;
 
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<UUserWidget> AimTargetClass;
+
+	UPROPERTY()
+	UUserWidget* AimTargetWidget;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Targeting")
 	float TargetLockRadiusPixels = 500.f;
 
@@ -98,8 +105,10 @@ private:
 	void UpdatePlayerHealthDisplay();
 	void UpdateTargetHealthDisplay();
 	void UpdatePlayerAmmoDisplay();
+	void UpdateAimIndicator(float DeltaTime);
 	//void OnBoostPressed();
 	//void FirePressed();
 	class AFlyingPlayerShip* ControlledShip;
 	FVector2D CrosshairScreenPos = FVector2D::ZeroVector;
+	FVector2D AimScreenPos = FVector2D::ZeroVector;
 };

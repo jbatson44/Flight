@@ -30,8 +30,6 @@ public:
     void SetYawInput(float Value);
     void SetRollInput(float Value);
 
-	AActor* GetCurrentTarget() const { return CurrentTarget; }
-	void SetCurrentTarget(AActor* NewTarget) { CurrentTarget = NewTarget; }
 private:
     // Camera
     UPROPERTY(VisibleAnywhere)

@@ -27,6 +27,8 @@ protected:
 	int CurrentMagazineAmmo = 100;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float FireRate = 0.25f;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
+	USceneComponent* MuzzleComponent;
 
 	virtual void HandleFire();
 
@@ -36,6 +38,8 @@ public:
 	int GetTotalMagazineAmmo() const { return TotalMagazineAmmo; }
 	int GetTotalReserveAmmo() const { return TotalReserveAmmo; }
 	float GetFireRate() const { return FireRate; }
+	float GetProjectileSpeed() const;
+	FVector GetMuzzleWorldLocation() const;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
 	TSubclassOf<class AShipProjectile> ProjectileClass;
 

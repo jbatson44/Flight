@@ -68,6 +68,20 @@ void AFlyingPlayerController::BeginPlay()
             TargetIndicatorWidget->SetVisibility(ESlateVisibility::Hidden);
         }
     }
+
+    if (AimTargetClass)
+    {
+        AimTargetWidget = CreateWidget<UUserWidget>(
+            this,
+            AimTargetClass
+        );
+
+        if (AimTargetWidget)
+        {
+            AimTargetWidget->AddToViewport();
+            AimTargetWidget->SetVisibility(ESlateVisibility::Hidden);
+        }
+    }
 }
 
 void AFlyingPlayerController::HandleWeaponEquipped()
@@ -115,6 +129,7 @@ void AFlyingPlayerController::Tick(float DeltaTime)
     UpdateCrosshair(DeltaTime);
     UpdateTargetCandidate();
     UpdateTargetIndicator();
+    UpdateAimIndicator(DeltaTime);
 }
 
 void AFlyingPlayerController::MoveForward(float Value)
@@ -434,4 +449,52 @@ void AFlyingPlayerController::UpdatePlayerAmmoDisplay()
         int reserveAmmo = ControlledShip->GetWeapon()->GetCurrentReserveAmmo();
         PlayerHUD->SetPlayerAmmo(magazineAmmo, reserveAmmo);
     }
+}
+
+void AFlyingPlayerController::UpdateAimIndicator(float DeltaTime)
+{
+    if (!AimTargetWidget)
+		return;
+
+    if (!ControlledShip || !PlayerHUD)
+    {
+        AimTargetWidget->SetVisibility(ESlateVisibility::Hidden);
+        return;
+    }
+
+    AActor* Target = ControlledShip->GetCurrentTarget();
+    if (!Target)
+    {
+        AimTargetWidget->SetVisibility(ESlateVisibility::Hidden);
+        return;
+    }
+
+    FVector AimPoint;
+    if (!ControlledShip->GetAimAssistPoint(AimPoint))
+    {
+        AFlyingAiShip* TargetShip = Cast<AFlyingAiShip>(Target);
+        AimPoint = TargetShip->GetTargetPoint();
+    }
+
+    FVector2D ScreenPos;
+    if (!ProjectWorldLocationToScreen(AimPoint, ScreenPos))
+    {
+        AimTargetWidget->SetVisibility(ESlateVisibility::Hidden);
+        return;
+    }
+
+    // Optional smoothing
+    AimScreenPos = FMath::Vector2DInterpTo(
+        AimScreenPos,
+        ScreenPos,
+        DeltaTime,
+        12.f
+    );
+
+
+    AimTargetWidget->SetVisibility(ESlateVisibility::Visible);
+    AimTargetWidget->SetPositionInViewport(
+        AimScreenPos,
+        false
+    );
 }

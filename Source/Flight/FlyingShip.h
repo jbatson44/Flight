@@ -102,6 +102,11 @@ public:
     USoundBase* ExplosionSound;
     virtual void Explode();
 
+    bool GetAimAssistPoint(FVector& OutAimPoint) const;
+
+    AActor* GetCurrentTarget() const { return CurrentTarget; }
+    void SetCurrentTarget(AActor* NewTarget) { CurrentTarget = NewTarget; }
+
 
 
     DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnWeaponEquipped);
