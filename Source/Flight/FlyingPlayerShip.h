@@ -38,6 +38,7 @@ private:
     UPROPERTY(VisibleAnywhere)
     UCameraComponent* FollowCamera;
 
+
     // Input state
     float ThrottleInput;
     float VerticalInput;

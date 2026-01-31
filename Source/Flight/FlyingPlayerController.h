@@ -4,6 +4,7 @@
 
 #include <Components/Image.h>
 #include "CoreMinimal.h"
+#include "PlayerHUDWidget.h"
 #include "GameFramework/PlayerController.h"
 #include "FlyingPlayerShip.h"
 #include "FlyingPlayerController.generated.h"
@@ -31,6 +32,61 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	UImage* CrosshairImage;
 
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<UUserWidget> TargetIndicatorClass;
+
+	UPROPERTY()
+	UUserWidget* TargetIndicatorWidget;
+
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<UUserWidget> AimTargetClass;
+
+	UPROPERTY()
+	UUserWidget* AimTargetWidget;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Targeting")
+	float TargetLockRadiusPixels = 500.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Targeting")
+	float MaxTargetDistance = 100000.f;
+
+	UPROPERTY()
+	AActor* PendingTarget;
+
+	UFUNCTION()
+	void OnTargetDestroyed(AActor* DestroyedActor);
+
+	UFUNCTION()
+	void OnPlayerDamaged(
+		AActor* DamagedActor,
+		float Damage,
+		const UDamageType* DamageType,
+		AController* InstigatedBy,
+		AActor* DamageCauser
+	);
+
+	UFUNCTION()
+	void OnTargetDamaged(
+		AActor* DamagedActor,
+		float Damage,
+		const UDamageType* DamageType,
+		AController* InstigatedBy,
+		AActor* DamageCauser
+	);
+
+	UFUNCTION()
+	void HandleAmmoChanged();
+
+	UFUNCTION()
+	void HandleWeaponEquipped();
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<UUserWidget> PlayerHUDClass;
+
+	UPROPERTY()
+	UPlayerHUDWidget* PlayerHUD;
+
 private:
 	void MoveForward(float Value);
 	void MoveUp(float Value);
@@ -40,10 +96,19 @@ private:
 	void Roll(float Value);
 	void OnFirePressed();
 	void OnFireReleased();
-	void OnTarget();
+	void LockTarget();
+	void Reload();
+	void ClearTarget();
+	void UpdateTargetCandidate();
 	void UpdateCrosshair(float DeltaTime);
+	void UpdateTargetIndicator();
+	void UpdatePlayerHealthDisplay();
+	void UpdateTargetHealthDisplay();
+	void UpdatePlayerAmmoDisplay();
+	void UpdateAimIndicator(float DeltaTime);
 	//void OnBoostPressed();
 	//void FirePressed();
 	class AFlyingPlayerShip* ControlledShip;
 	FVector2D CrosshairScreenPos = FVector2D::ZeroVector;
+	FVector2D AimScreenPos = FVector2D::ZeroVector;
 };

@@ -1,5 +1,6 @@
 #include "FlyingShip.h"
 #include "GameFramework/Actor.h"
+#include "FlyingAiShip.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "Engine/World.h"
 #include <string>
@@ -14,7 +15,7 @@ AFlyingShip::AFlyingShip()
     PrimaryActorTick.bCanEverTick = true;
 
 
-    SetCanBeDamaged(true); // <-- Add this
+    SetCanBeDamaged(true);
 
     // Create mesh and set as root
     ShipMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ShipMesh"));
@@ -52,6 +53,7 @@ void AFlyingShip::BeginPlay()
         {
 			Weapon->OwnerShip = this;
             Weapon->AttachToComponent(ShipMesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale, "MuzzleSocket");
+            OnWeaponEquipped.Broadcast();
         }
     }
 }
@@ -59,17 +61,6 @@ void AFlyingShip::BeginPlay()
 void AFlyingShip::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
-    if (HasValidTarget())
-    {
-        // Implement any behavior when a valid target is present
-        UE_LOG(
-            LogTemp,
-            Warning,
-            TEXT("Current Target: %s (%s)"),
-            *CurrentTarget->GetName(),
-            *CurrentTarget->GetClass()->GetName()
-        );
-	}
 }
 
 void AFlyingShip::AddThrust(float Value)
@@ -176,40 +167,69 @@ void AFlyingShip::Explode()
         );
     }
 }
-
-AActor* AFlyingShip::AcquireTarget()
+bool AFlyingShip::GetAimAssistPoint(FVector& OutAimPoint) const
 {
-    FVector Start = GetActorLocation();
-    FVector End = Start + GetActorForwardVector() * MaxTargetRange;
+    if (!CurrentTarget || !Weapon)
+        return false;
 
-    FHitResult Hit;
-    FCollisionQueryParams Params;
-    Params.AddIgnoredActor(this);
+    const FVector ShooterPos = Weapon->GetMuzzleWorldLocation();
+    const FVector ShooterVelocity = GetVelocity();
 
-    bool bHit = UKismetSystemLibrary::LineTraceSingle(
-        GetWorld(),
-        Start,
-        End,
-        UEngineTypes::ConvertToTraceType(ECC_Pawn),
-        false,
-        TArray<AActor*>({ this }),
-        EDrawDebugTrace::ForDuration,
-        Hit,
-        true
-    );
-    if (bHit && Hit.GetActor())
+    const AFlyingAiShip* TargetShip = Cast<AFlyingAiShip>(CurrentTarget);
+    if (!TargetShip)
+        return false;
+
+    const FVector TargetPos = TargetShip->GetTargetPoint();
+    const FVector TargetVelocity = CurrentTarget->GetVelocity();
+
+    const float ProjectileSpeed = Weapon->GetProjectileSpeed();
+
+    const FVector D = TargetPos - ShooterPos;
+    const FVector RelativeVelocity = TargetVelocity;
+
+    const float a =
+        FVector::DotProduct(RelativeVelocity, RelativeVelocity)
+        - ProjectileSpeed * ProjectileSpeed;
+
+    const float b = 2.f * FVector::DotProduct(D, RelativeVelocity);
+    const float c = FVector::DotProduct(D, D);
+
+    constexpr float EPS = 1e-4f;
+
+    // Linear case
+    if (FMath::Abs(a) < EPS)
     {
-        CurrentTarget = Hit.GetActor();
-    }
-    else
-    {
-        CurrentTarget = nullptr;
+        if (FMath::Abs(b) < EPS)
+            return false;
+
+        const float t = -c / b;
+        if (t <= 0.f)
+            return false;
+
+        OutAimPoint = TargetPos + TargetVelocity * t;
+        return true;
     }
 
-    return CurrentTarget;
-}
+    const float Discriminant = b * b - 4.f * a * c;
+    if (Discriminant < 0.f)
+        return false;
 
-bool AFlyingShip::HasValidTarget() const
-{
-    return IsValid(CurrentTarget);
+    const float SqrtDisc = FMath::Sqrt(Discriminant);
+    const float Denominator = 2.f * a;
+
+    float t1 = (-b - SqrtDisc) / Denominator;
+    float t2 = (-b + SqrtDisc) / Denominator;
+
+    float t = TNumericLimits<float>::Max();
+    if (t1 > 0.f) t = t1;
+    if (t2 > 0.f && t2 < t) t = t2;
+
+    if (t == TNumericLimits<float>::Max())
+        return false;
+
+    constexpr float MaxLeadTime = 5.f;
+    t = FMath::Clamp(t, 0.f, MaxLeadTime);
+
+    OutAimPoint = TargetPos + TargetVelocity * t;
+    return true;
 }

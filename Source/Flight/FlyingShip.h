@@ -89,6 +89,10 @@ public:
     UFUNCTION()
     virtual void OnDeath();
 
+	UHealthComponent* GetHealthComponent() const { return HealthComponent; }
+
+	AWeaponBase* GetWeapon() const { return Weapon; }
+
 	float GetMaxTargetRange() const { return MaxTargetRange; }
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
@@ -98,7 +102,15 @@ public:
     USoundBase* ExplosionSound;
     virtual void Explode();
 
-    AActor* AcquireTarget();
+    bool GetAimAssistPoint(FVector& OutAimPoint) const;
 
-    bool HasValidTarget() const;
+    AActor* GetCurrentTarget() const { return CurrentTarget; }
+    void SetCurrentTarget(AActor* NewTarget) { CurrentTarget = NewTarget; }
+
+
+
+    DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnWeaponEquipped);
+
+    UPROPERTY(BlueprintAssignable)
+    FOnWeaponEquipped OnWeaponEquipped;
 };

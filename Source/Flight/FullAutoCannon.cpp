@@ -27,7 +27,7 @@ void AFullAutoCannon::StopFire()
     GetWorldTimerManager().ClearTimer(FireTimerHandle);
 }
 
-void AFullAutoCannon::Fire()
+void AFullAutoCannon::HandleFire()
 {
     if (!ProjectileClass || !OwnerShip)
         return;
@@ -36,7 +36,7 @@ void AFullAutoCannon::Fire()
     SpawnParams.Owner = this;
     SpawnParams.Instigator = GetInstigator();
 
-    FVector SpawnLocation = GetActorLocation() + GetActorForwardVector() * 500.f;
+    FVector SpawnLocation = GetMuzzleWorldLocation();
     FRotator SpawnRotation = GetActorRotation();
 
     AShipProjectile* Projectile =
