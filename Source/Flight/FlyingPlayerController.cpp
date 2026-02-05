@@ -281,12 +281,11 @@ void AFlyingPlayerController::LockTarget()
             &AFlyingPlayerController::OnTargetDestroyed
         );
 
-        AFlyingAiShip* TargetShip = Cast<AFlyingAiShip>(PendingTarget);
-        if (TargetShip)
+        if (PendingTarget->Implements<UTargetable>())
         {
             PlayerHUD->ShowTargetHealth();
             UpdateTargetHealthDisplay();
-            TargetShip->OnTakeAnyDamage.AddDynamic(
+            PendingTarget->OnTakeAnyDamage.AddDynamic(
                 this,
                 &AFlyingPlayerController::OnTargetDamaged
             );
@@ -434,6 +433,11 @@ void AFlyingPlayerController::UpdateTargetHealthDisplay()
     AActor* Target = ControlledShip->GetCurrentTarget();
     if (!Target)
         return;
+
+    if (Target->Implements<UTargetable>())
+    {
+        PlayerHUD->SetTargetName(ITargetable::Execute_GetTargetName(Target));
+    }
 
     AFlyingAiShip* TargetShip = Cast<AFlyingAiShip>(Target);
     if (!TargetShip)

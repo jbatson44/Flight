@@ -24,6 +24,9 @@ public:
     void SetTargetHealth(float Percent);
 
     UFUNCTION(BlueprintCallable)
+    void SetTargetName(FText Name);
+
+    UFUNCTION(BlueprintCallable)
     void ShowTargetHealth();
 
     UFUNCTION(BlueprintCallable)

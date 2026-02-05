@@ -232,3 +232,8 @@ bool AFlyingShip::GetAimAssistPoint(FVector& OutAimPoint) const
     OutAimPoint = TargetPos + TargetVelocity * t;
     return true;
 }
+
+FVector AFlyingShip::GetTargetPoint_Implementation() const
+{
+    return TargetAnchor->GetComponentLocation();
+}

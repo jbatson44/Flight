@@ -27,6 +27,14 @@ void UPlayerHUDWidget::ShowTargetHealth()
     }
 }
 
+void UPlayerHUDWidget::SetTargetName(FText Name)
+{
+    if (TargetHealth)
+    {
+        TargetHealth->SetName(Name);
+    }
+}
+
 void UPlayerHUDWidget::HideTargetHealth()
 {
     if (TargetHealth)

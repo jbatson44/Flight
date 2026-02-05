@@ -7,12 +7,11 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/FloatingPawnMovement.h"
 #include "FlyingShip.h"
-#include "Targetable.h"
 #include "FlyingAiShip.generated.h"
 
 
 UCLASS()
-class FLIGHT_API AFlyingAiShip : public AFlyingShip, public ITargetable
+class FLIGHT_API AFlyingAiShip : public AFlyingShip
 {
     GENERATED_BODY()
 
@@ -34,11 +33,6 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite)
     float AttackRange = 1500.f;
 
-    UPROPERTY(VisibleAnywhere)
-    USceneComponent* TargetAnchor;
-
-    virtual FText GetTargetName_Implementation() const override;
-    virtual FVector GetTargetPoint_Implementation() const override;
 
 protected:
     virtual void BeginPlay() override;
