@@ -93,7 +93,8 @@ void AFlyingAiShip::MoveTowardsTarget(float DeltaTime)
 //    }
 //}
 
-FVector AFlyingAiShip::GetTargetPoint() const
+
+FText AFlyingShip::GetTargetName_Implementation() const
 {
-    return TargetAnchor->GetComponentLocation();
+    return FText::FromString(TEXT("Flying AI Ship"));
 }

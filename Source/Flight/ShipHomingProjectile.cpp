@@ -5,11 +5,30 @@
 
 AShipHomingProjectile::AShipHomingProjectile()
 {
-    // Use existing movement component from base class
-    if (ProjectileMovement)
+	HomingAcceleration = 20000.f;
+}
+
+void AShipHomingProjectile::Tick(float DeltaTime)
+{
+    Super::Tick(DeltaTime);
+
+    if (!ProjectileMovement || !ProjectileMovement->bIsHomingProjectile)
+        return;
+
+    USceneComponent* TargetComp = ProjectileMovement->HomingTargetComponent.Get();
+    if (!TargetComp)
+        return;
+
+    FVector ToTarget = (TargetComp->GetComponentLocation() - GetActorLocation()).GetSafeNormal();
+    FVector Forward = GetActorForwardVector();
+
+    float Dot = FVector::DotProduct(Forward, ToTarget);
+
+    if (Dot < 0.f)
     {
-        ProjectileMovement->bIsHomingProjectile = true;
-        ProjectileMovement->HomingAccelerationMagnitude = HomingAcceleration;
+        // Target is behind us  give up
+        ProjectileMovement->bIsHomingProjectile = false;
+        ProjectileMovement->HomingTargetComponent = nullptr;
     }
 }
 
@@ -20,14 +39,10 @@ void AShipHomingProjectile::SetHomingTarget(AActor* TargetActor)
         return;
     }
 
+    ProjectileMovement->ProjectileGravityScale = 0.f;
+    ProjectileMovement->bIsHomingProjectile = true;
+    ProjectileMovement->HomingAccelerationMagnitude = HomingAcceleration;
     // Create a component attached to the target to home toward
-    HomingTargetComponent = NewObject<USceneComponent>(this);
-    HomingTargetComponent->RegisterComponent();
+    ProjectileMovement->HomingTargetComponent = TargetActor->GetRootComponent();
 
-    HomingTargetComponent->AttachToComponent(
-        TargetActor->GetRootComponent(),
-        FAttachmentTransformRules::KeepWorldTransform
-    );
-
-    ProjectileMovement->HomingTargetComponent = HomingTargetComponent;
 }

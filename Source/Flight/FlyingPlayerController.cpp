@@ -245,12 +245,11 @@ void AFlyingPlayerController::UpdateTargetIndicator()
         return;
 
     AActor* TargetActor = ControlledShip->GetCurrentTarget();
-    AFlyingAiShip* TargetShip = Cast<AFlyingAiShip>(TargetActor);
 
-    if (!TargetShip)
+    if (!TargetActor || !TargetActor->Implements<UTargetable>())
         return;
 
-    FVector WorldPos = TargetShip->GetTargetPoint();
+    FVector WorldPos = ITargetable::Execute_GetTargetPoint(TargetActor);
 
     FVector2D ScreenPos;
     if (ProjectWorldLocationToScreen(WorldPos, ScreenPos))
@@ -282,12 +281,11 @@ void AFlyingPlayerController::LockTarget()
             &AFlyingPlayerController::OnTargetDestroyed
         );
 
-        AFlyingAiShip* TargetShip = Cast<AFlyingAiShip>(PendingTarget);
-        if (TargetShip)
+        if (PendingTarget->Implements<UTargetable>())
         {
             PlayerHUD->ShowTargetHealth();
             UpdateTargetHealthDisplay();
-            TargetShip->OnTakeAnyDamage.AddDynamic(
+            PendingTarget->OnTakeAnyDamage.AddDynamic(
                 this,
                 &AFlyingPlayerController::OnTargetDamaged
             );
@@ -347,16 +345,19 @@ void AFlyingPlayerController::UpdateTargetCandidate()
     FVector2D CrosshairPos = CrosshairScreenPos;
     float BestDistSq = TargetLockRadiusPixels * TargetLockRadiusPixels;
 
-    for (TActorIterator<AFlyingAiShip> It(GetWorld()); It; ++It)
+    for (TActorIterator<AActor> It(GetWorld()); It; ++It)
     {
-        AFlyingAiShip* Enemy = *It;
-        if (!Enemy)
+        AActor* Candidate = *It;
+        if (!Candidate)
+            continue;
+
+        if (!Candidate->Implements<UTargetable>())
             continue;
 
         // World distance check
         float WorldDist = FVector::Distance(
             ControlledShip->GetActorLocation(),
-            Enemy->GetActorLocation()
+            Candidate->GetActorLocation()
         );
 
         if (WorldDist > MaxTargetDistance)
@@ -364,7 +365,7 @@ void AFlyingPlayerController::UpdateTargetCandidate()
 
         FVector2D EnemyScreenPos;
         if (!ProjectWorldLocationToScreen(
-            Enemy->GetActorLocation(),
+            Candidate->GetActorLocation(),
             EnemyScreenPos))
             continue;
 
@@ -374,7 +375,7 @@ void AFlyingPlayerController::UpdateTargetCandidate()
         if (ScreenDistSq < BestDistSq)
         {
             BestDistSq = ScreenDistSq;
-            PendingTarget = Enemy;
+            PendingTarget = Candidate;
         }
     }
 }
@@ -429,11 +430,22 @@ void AFlyingPlayerController::UpdateTargetHealthDisplay()
     if (!ControlledShip || !PlayerHUD)
         return;
 
-    AFlyingAiShip* TargetShip =
-        Cast<AFlyingAiShip>(ControlledShip->GetCurrentTarget());
-
-    if (!TargetShip)
+    AActor* Target = ControlledShip->GetCurrentTarget();
+    if (!Target)
         return;
+
+    if (Target->Implements<UTargetable>())
+    {
+        PlayerHUD->SetTargetName(ITargetable::Execute_GetTargetName(Target));
+    }
+
+    AFlyingAiShip* TargetShip = Cast<AFlyingAiShip>(Target);
+    if (!TargetShip)
+    {
+        // its not a ship so no health
+        PlayerHUD->SetTargetHealth(0);
+        return;
+    }
 
     float HealthPercent =
         TargetShip->GetHealthComponent()->GetHealthPercentage();
@@ -472,8 +484,7 @@ void AFlyingPlayerController::UpdateAimIndicator(float DeltaTime)
     FVector AimPoint;
     if (!ControlledShip->GetAimAssistPoint(AimPoint))
     {
-        AFlyingAiShip* TargetShip = Cast<AFlyingAiShip>(Target);
-        AimPoint = TargetShip->GetTargetPoint();
+        AimPoint = ITargetable::Execute_GetTargetPoint(Target);
     }
 
     FVector2D ScreenPos;

@@ -9,10 +9,11 @@
 #include "FlyingShipMovement.h"
 #include "HealthComponent.h"
 #include "WeaponBase.h"
+#include "Targetable.h"
 #include "FlyingShip.generated.h"
 
 UCLASS()
-class FLIGHT_API AFlyingShip : public APawn
+class FLIGHT_API AFlyingShip : public APawn, public ITargetable
 {
 	GENERATED_BODY()
 
@@ -107,7 +108,12 @@ public:
     AActor* GetCurrentTarget() const { return CurrentTarget; }
     void SetCurrentTarget(AActor* NewTarget) { CurrentTarget = NewTarget; }
 
+    UPROPERTY(VisibleAnywhere)
+    USceneComponent* TargetAnchor;
 
+
+    virtual FText GetTargetName_Implementation() const override;
+    virtual FVector GetTargetPoint_Implementation() const override;
 
     DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnWeaponEquipped);
 

@@ -8,3 +8,11 @@ void UTargetHealthWidget::SetHealthPercent(float Percent)
         PB_TargetHealth->SetPercent(FMath::Clamp(Percent, 0.f, 1.f));
     }
 }
+
+void UTargetHealthWidget::SetName(FText Name)
+{
+    if (PB_TargetName)
+    {
+        PB_TargetName->SetText(Name);
+    }
+}
