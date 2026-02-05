@@ -13,6 +13,7 @@ class FLIGHT_API AShipHomingProjectile : public AShipProjectile
 
 public:
     AShipHomingProjectile();
+    virtual void Tick(float DeltaTime) override;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Homing")
     float HomingAcceleration = 20000.f;

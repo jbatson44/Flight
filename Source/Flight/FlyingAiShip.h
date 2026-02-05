@@ -7,19 +7,18 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/FloatingPawnMovement.h"
 #include "FlyingShip.h"
+#include "Targetable.h"
 #include "FlyingAiShip.generated.h"
 
 
 UCLASS()
-class FLIGHT_API AFlyingAiShip : public AFlyingShip
+class FLIGHT_API AFlyingAiShip : public AFlyingShip, public ITargetable
 {
     GENERATED_BODY()
 
 public:
     AFlyingAiShip();
     virtual void Tick(float DeltaTime) override;
-    FVector GetTargetPoint() const;
-	void SetIsUserTarget(bool bIsUserTarget) { IsUserTarget = bIsUserTarget; }
 
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
@@ -38,14 +37,12 @@ public:
     UPROPERTY(VisibleAnywhere)
     USceneComponent* TargetAnchor;
 
+    virtual FText GetTargetName_Implementation() const override;
+    virtual FVector GetTargetPoint_Implementation() const override;
+
 protected:
     virtual void BeginPlay() override;
 
 private:
     void MoveTowardsTarget(float DeltaTime);
-    bool IsUserTarget;
-  /*  void OnSeeActor(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
-        UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
-    void OnLoseActor(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
-        UPrimitiveComponent* OtherComp, int32 OtherBodyIndex);*/
 };

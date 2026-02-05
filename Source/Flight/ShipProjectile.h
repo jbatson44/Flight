@@ -54,7 +54,10 @@ public:
 	void OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit);
 
 	UFUNCTION()
-	void Explode();
+	virtual void Explode();
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Explosion")
+	float ExplosionScale = 1.f;
 
 	UFUNCTION()
 	void InitProjectile(AFlyingShip * ownerShip, FVector weaponForwardVector);

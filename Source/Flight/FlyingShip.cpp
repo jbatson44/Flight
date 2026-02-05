@@ -33,7 +33,7 @@ AFlyingShip::AFlyingShip()
 	MovementComponent->MaxSpeed = MaxSpeed;
 
 	HealthComponent = CreateDefaultSubobject<UHealthComponent>(TEXT("HealthComponent"));
-
+	CurrentTarget = nullptr;
 }
 
 // Called when the game starts or when spawned
@@ -175,11 +175,10 @@ bool AFlyingShip::GetAimAssistPoint(FVector& OutAimPoint) const
     const FVector ShooterPos = Weapon->GetMuzzleWorldLocation();
     const FVector ShooterVelocity = GetVelocity();
 
-    const AFlyingAiShip* TargetShip = Cast<AFlyingAiShip>(CurrentTarget);
-    if (!TargetShip)
+    if (!CurrentTarget->Implements<UTargetable>())
         return false;
 
-    const FVector TargetPos = TargetShip->GetTargetPoint();
+    const FVector TargetPos = ITargetable::Execute_GetTargetPoint(CurrentTarget);
     const FVector TargetVelocity = CurrentTarget->GetVelocity();
 
     const float ProjectileSpeed = Weapon->GetProjectileSpeed();

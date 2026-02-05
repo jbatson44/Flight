@@ -6,6 +6,7 @@
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Particles/ParticleSystemComponent.h"
 
 // Sets default values
 AShipProjectile::AShipProjectile()
@@ -70,7 +71,6 @@ void AShipProjectile::Tick(float DeltaTime)
 
 void AShipProjectile::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
 {
-    UE_LOG(LogTemp, Warning, TEXT("in projectile onhit"));
 
     if (OtherActor && OtherActor != this && OtherComp && OtherActor != OwnerShip)
     {
@@ -87,13 +87,19 @@ void AShipProjectile::Explode()
     // Spawn a particle effect at the projectile’s location
     if (ExplosionEffect)
     {
-        UGameplayStatics::SpawnEmitterAtLocation(
-            GetWorld(),
-            ExplosionEffect,
-            GetActorLocation(),
-            GetActorRotation(),
-            true
-        );
+        UParticleSystemComponent* PSC =
+            UGameplayStatics::SpawnEmitterAtLocation(
+                GetWorld(),
+                ExplosionEffect,
+                GetActorLocation(),
+                GetActorRotation(),
+                true
+            );
+
+        if (PSC)
+        {
+            PSC->SetWorldScale3D(FVector(ExplosionScale));
+        }
     }
 
     // Play explosion sound
