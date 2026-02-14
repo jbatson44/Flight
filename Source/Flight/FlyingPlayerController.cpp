@@ -439,16 +439,15 @@ void AFlyingPlayerController::UpdateTargetHealthDisplay()
         PlayerHUD->SetTargetName(ITargetable::Execute_GetTargetName(Target));
     }
 
-    AFlyingAiShip* TargetShip = Cast<AFlyingAiShip>(Target);
-    if (!TargetShip)
+    UHealthComponent* HealthComp = Target->FindComponentByClass<UHealthComponent>();
+
+    if (!HealthComp)
     {
-        // its not a ship so no health
-        PlayerHUD->SetTargetHealth(0);
+        PlayerHUD->SetTargetHealth(0.f);
         return;
     }
 
-    float HealthPercent =
-        TargetShip->GetHealthComponent()->GetHealthPercentage();
+    float HealthPercent = HealthComp->GetHealthPercentage();
 
     PlayerHUD->SetTargetHealth(HealthPercent);
 }

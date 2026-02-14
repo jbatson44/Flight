@@ -22,6 +22,8 @@ protected:
 	virtual void BeginPlay() override;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	UHealthComponent* HealthComponent;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	UStaticMeshComponent* TurretMesh;
 
 public:	
 	// Called every frame
@@ -29,8 +31,19 @@ public:
 
 	virtual FText GetTargetName_Implementation() const override;
 	virtual FVector GetTargetPoint_Implementation() const override;
+	virtual USceneComponent* GetTargetAnchor() const override;
+
 	UHealthComponent* GetHealthComponent() const { return HealthComponent; }
 
-	UPROPERTY(VisibleAnywhere)
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Targeting")
 	USceneComponent* TargetAnchor;
+
+	UFUNCTION()
+	virtual void OnDeath();
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
+	UParticleSystem* ExplosionEffect;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
+	USoundBase* ExplosionSound;
+	virtual void Explode();
 };

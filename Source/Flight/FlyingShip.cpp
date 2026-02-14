@@ -34,6 +34,9 @@ AFlyingShip::AFlyingShip()
 
 	HealthComponent = CreateDefaultSubobject<UHealthComponent>(TEXT("HealthComponent"));
 	CurrentTarget = nullptr;
+
+    TargetAnchor = CreateDefaultSubobject<USceneComponent>(TEXT("TargetAnchor"));
+    TargetAnchor->SetupAttachment(RootComponent);
 }
 
 // Called when the game starts or when spawned
@@ -236,4 +239,9 @@ bool AFlyingShip::GetAimAssistPoint(FVector& OutAimPoint) const
 FVector AFlyingShip::GetTargetPoint_Implementation() const
 {
     return TargetAnchor->GetComponentLocation();
+}
+
+USceneComponent* AFlyingShip::GetTargetAnchor() const
+{
+    return TargetAnchor;
 }

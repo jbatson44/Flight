@@ -26,4 +26,5 @@ public:
 	FVector GetTargetPoint() const;
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Target")
 	FText GetTargetName() const;
+	virtual USceneComponent* GetTargetAnchor() const = 0;
 };

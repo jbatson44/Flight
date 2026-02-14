@@ -108,12 +108,13 @@ public:
     AActor* GetCurrentTarget() const { return CurrentTarget; }
     void SetCurrentTarget(AActor* NewTarget) { CurrentTarget = NewTarget; }
 
-    UPROPERTY(VisibleAnywhere)
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Targeting")
     USceneComponent* TargetAnchor;
 
 
     virtual FText GetTargetName_Implementation() const override;
     virtual FVector GetTargetPoint_Implementation() const override;
+    virtual USceneComponent* GetTargetAnchor() const override;
 
     DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnWeaponEquipped);
 

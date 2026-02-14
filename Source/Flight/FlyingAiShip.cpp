@@ -25,8 +25,6 @@ AFlyingAiShip::AFlyingAiShip()
     //VisionSphere->OnComponentBeginOverlap.AddDynamic(this, &AFlyingAiShip::OnSeeActor);
     //VisionSphere->OnComponentEndOverlap.AddDynamic(this, &AFlyingAiShip::OnLoseActor);
 
-    TargetAnchor = CreateDefaultSubobject<USceneComponent>(TEXT("TargetAnchor"));
-    TargetAnchor->SetupAttachment(RootComponent);
     TargetAnchor->SetRelativeLocation(FVector(0.f, 0.f, 100.f));
 }
 
