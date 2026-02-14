@@ -348,7 +348,7 @@ void AFlyingPlayerController::UpdateTargetCandidate()
     for (TActorIterator<AActor> It(GetWorld()); It; ++It)
     {
         AActor* Candidate = *It;
-        if (!Candidate)
+        if (!Candidate || Candidate == ControlledShip)
             continue;
 
         if (!Candidate->Implements<UTargetable>())
