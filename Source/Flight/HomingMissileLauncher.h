@@ -16,5 +16,5 @@ class FLIGHT_API AHomingMissileLauncher : public AWeaponBase
 	public:
 		AHomingMissileLauncher();
 		virtual void HandleFire() override;
-	
+		virtual void Fire() override;
 };

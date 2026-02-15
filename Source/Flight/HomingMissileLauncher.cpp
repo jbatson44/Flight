@@ -35,3 +35,16 @@ void AHomingMissileLauncher::HandleFire()
         Projectile->InitProjectile(OwnerShip, GetActorForwardVector());
     }
 }
+void AHomingMissileLauncher::Fire()
+{
+    if (!ProjectileClass || !OwnerShip || !OwnerShip->GetCurrentTarget())
+        return;
+    if (CurrentMagazineAmmo > 0)
+    {
+        CurrentMagazineAmmo--;
+        HandleFire();
+
+        // ONE guaranteed broadcast
+        OnAmmoChanged.Broadcast();
+    }
+}
