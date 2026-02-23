@@ -8,12 +8,15 @@
 #include "ShipProjectile.h"
 #include "FlyingShipMovement.h"
 #include "HealthComponent.h"
+#include "GenericTeamAgentInterface.h"      // For teams
 #include "WeaponBase.h"
 #include "Targetable.h"
+#include "CanTarget.h"
+#include "HasHealth.h"
 #include "FlyingShip.generated.h"
 
 UCLASS()
-class FLIGHT_API AFlyingShip : public APawn, public ITargetable
+class FLIGHT_API AFlyingShip : public APawn, public ITargetable, public IGenericTeamAgentInterface, public ICanTarget, public IHasHealth
 {
 	GENERATED_BODY()
 
@@ -25,12 +28,16 @@ protected:
     virtual void BeginPlay() override;
     virtual void Tick(float DeltaTime) override;
 
+	// Components
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
     UStaticMeshComponent* ShipMesh;
 
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+    UHealthComponent* HealthComponent;
+
+	// Flight maneuvering properties
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
     float MaxSpeed = 8000.0f;
-
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
     float ForwardSpeedScale = 1.f;
 
@@ -55,28 +62,29 @@ protected:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Flight")
     float YawRate = 20.0f;
 
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Targeting")
-    float MaxTargetRange = 20000.0f;
-
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Movement")
     UFlyingShipMovement* MovementComponent;
 
-    /*UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
-    TSubclassOf<class AShipProjectile> ProjectileClass;*/
+	// Combat properties
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
     TSubclassOf<AWeaponBase> WeaponClass;
 
     AWeaponBase* Weapon;
 
-    FRotator CurrentRotationInput;
-
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
-	UHealthComponent* HealthComponent;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Targeting")
+    float MaxTargetRange = 20000.0f;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Targeting")
     AActor* CurrentTarget;
 
+    // IGenericTeamAgentInterface
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Team", meta = (ClampMin = "0", ClampMax = "255"))
+    uint8 TeamId = 1;  // 0 = Player/Allies, 1+ = Enemies. Edit in BP/details.
+    virtual FGenericTeamId GetGenericTeamId() const override { return FGenericTeamId(TeamId); }
+
+
 public:
+	// Movement input functions
     virtual void AddThrust(float Value);
     virtual void AddVerticalThrust(float Value);
     virtual void AddStrafe(float Value);
@@ -90,11 +98,10 @@ public:
     UFUNCTION()
     virtual void OnDeath();
 
-	UHealthComponent* GetHealthComponent() const { return HealthComponent; }
-
+    // Getters
 	AWeaponBase* GetWeapon() const { return Weapon; }
-
 	float GetMaxTargetRange() const { return MaxTargetRange; }
+    bool GetAimAssistPoint(FVector& OutAimPoint) const;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
     UParticleSystem* ExplosionEffect;
@@ -103,21 +110,24 @@ public:
     USoundBase* ExplosionSound;
     virtual void Explode();
 
-    bool GetAimAssistPoint(FVector& OutAimPoint) const;
-
-    AActor* GetCurrentTarget() const { return CurrentTarget; }
-    void SetCurrentTarget(AActor* NewTarget) { CurrentTarget = NewTarget; }
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Targeting")
     USceneComponent* TargetAnchor;
-
-
-    virtual FText GetTargetName_Implementation() const override;
-    virtual FVector GetTargetPoint_Implementation() const override;
-    virtual USceneComponent* GetTargetAnchor() const override;
 
     DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnWeaponEquipped);
 
     UPROPERTY(BlueprintAssignable)
     FOnWeaponEquipped OnWeaponEquipped;
+
+    // ICanTarget
+    virtual AActor* GetCurrentTarget_Implementation() const;
+    virtual void SetCurrentTarget_Implementation(AActor* NewTarget);
+
+    // ITargetable
+    virtual FText GetTargetName_Implementation() const override;
+    virtual FVector GetTargetPoint_Implementation() const override;
+    virtual USceneComponent* GetTargetAnchor() const override;
+
+
+    virtual UHealthComponent* GetHealthComponent_Implementation() const override;
 };

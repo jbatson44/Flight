@@ -196,6 +196,7 @@ void AFlyingPlayerController::UpdateCrosshair(float DeltaTime)
     FHitResult HitResult;
     FCollisionQueryParams Params;
     Params.AddIgnoredActor(ControlledShip);
+    Params.AddIgnoredActor(ControlledShip->GetWeapon());
     Params.bTraceComplex = true;
 
     bool bHit = World->LineTraceSingleByChannel(
@@ -241,10 +242,10 @@ void AFlyingPlayerController::UpdateCrosshair(float DeltaTime)
 
 void AFlyingPlayerController::UpdateTargetIndicator()
 {
-    if (!ControlledShip->GetCurrentTarget() || !TargetIndicatorWidget)
+    if (!ICanTarget::Execute_GetCurrentTarget(ControlledShip) || !TargetIndicatorWidget)
         return;
 
-    AActor* TargetActor = ControlledShip->GetCurrentTarget();
+    AActor* TargetActor = ICanTarget::Execute_GetCurrentTarget(ControlledShip);
 
     if (!TargetActor || !TargetActor->Implements<UTargetable>())
         return;
@@ -270,10 +271,10 @@ void AFlyingPlayerController::LockTarget()
 {
     if (PendingTarget &&
         ControlledShip &&
-        PendingTarget != ControlledShip->GetCurrentTarget())
+        PendingTarget != ICanTarget::Execute_GetCurrentTarget(ControlledShip))
     {
         ClearTarget();
-        ControlledShip->SetCurrentTarget(PendingTarget);
+        ICanTarget::Execute_SetCurrentTarget(ControlledShip, PendingTarget);
 
         // Bind to destruction event
         PendingTarget->OnDestroyed.AddDynamic(
@@ -313,7 +314,7 @@ void AFlyingPlayerController::ClearTarget()
     if (!ControlledShip)
         return;
 
-    AActor* CurrentTarget = ControlledShip->GetCurrentTarget();
+    AActor* CurrentTarget = ICanTarget::Execute_GetCurrentTarget(ControlledShip);
     if (CurrentTarget)
     {
         PlayerHUD->HideTargetHealth();
@@ -327,7 +328,7 @@ void AFlyingPlayerController::ClearTarget()
         );
     }
 
-    ControlledShip->SetCurrentTarget(nullptr);
+    ICanTarget::Execute_SetCurrentTarget(ControlledShip, nullptr);
 
     if (TargetIndicatorWidget)
     {
@@ -383,7 +384,7 @@ void AFlyingPlayerController::UpdateTargetCandidate()
 void AFlyingPlayerController::OnTargetDestroyed(AActor* DestroyedActor)
 {
     // Safety check: only react if this is OUR target
-    if (ControlledShip && DestroyedActor == ControlledShip->GetCurrentTarget())
+    if (ControlledShip && DestroyedActor == ICanTarget::Execute_GetCurrentTarget(ControlledShip))
     {
         ClearTarget();
     }
@@ -409,7 +410,7 @@ void AFlyingPlayerController::HandleAmmoChanged()
 void AFlyingPlayerController::UpdatePlayerHealthDisplay() {
     if (ControlledShip && PlayerHUD)
     {
-        float HealthPercent = ControlledShip->GetHealthComponent()->GetHealthPercentage();
+        float HealthPercent = IHasHealth::Execute_GetHealthComponent(ControlledShip)->GetHealthPercentage();
         PlayerHUD->SetPlayerHealth(HealthPercent);
     }
 }
@@ -430,7 +431,7 @@ void AFlyingPlayerController::UpdateTargetHealthDisplay()
     if (!ControlledShip || !PlayerHUD)
         return;
 
-    AActor* Target = ControlledShip->GetCurrentTarget();
+    AActor* Target = ICanTarget::Execute_GetCurrentTarget(ControlledShip);
     if (!Target)
         return;
 
@@ -473,7 +474,7 @@ void AFlyingPlayerController::UpdateAimIndicator(float DeltaTime)
         return;
     }
 
-    AActor* Target = ControlledShip->GetCurrentTarget();
+    AActor* Target = ICanTarget::Execute_GetCurrentTarget(ControlledShip);
     if (!Target)
     {
         AimTargetWidget->SetVisibility(ESlateVisibility::Hidden);

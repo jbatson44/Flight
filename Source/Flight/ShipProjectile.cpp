@@ -72,7 +72,7 @@ void AShipProjectile::Tick(float DeltaTime)
 void AShipProjectile::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
 {
 
-    if (OtherActor && OtherActor != this && OtherComp && OtherActor != OwnerShip)
+    if (OtherActor && OtherActor != this && OtherComp && OtherActor != OwningActor)
     {
         UE_LOG(LogTemp, Warning, TEXT("hit something"));
         // Apply damage
@@ -114,18 +114,18 @@ void AShipProjectile::Explode()
     }
 }
 
-void AShipProjectile::InitProjectile(AFlyingShip* ownerShip, FVector weaponForwardVector)
+void AShipProjectile::InitProjectile(AActor* owningActor, FVector weaponForwardVector)
 {
-    OwnerShip = ownerShip;
+    OwningActor = owningActor;
     if (ProjectileMovement)
     {
         // start moving in ship's facing direction
         ProjectileMovement->Velocity = weaponForwardVector * ProjectileMovement->MaxSpeed;
 
         // add ship’s current velocity (inherit momentum)
-        if (OwnerShip)
+        if (OwningActor)
         {
-            FVector shipVelocity = OwnerShip->GetVelocity();
+            FVector shipVelocity = OwningActor->GetVelocity();
             ProjectileMovement->Velocity += shipVelocity;
         }
         ProjectileMovement->Activate(true);

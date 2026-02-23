@@ -9,7 +9,8 @@ AHomingMissileLauncher::AHomingMissileLauncher()
 }
 void AHomingMissileLauncher::HandleFire()
 {
-    if (!ProjectileClass || !OwnerShip || !OwnerShip->GetCurrentTarget())
+    AActor* Target = ICanTarget::Execute_GetCurrentTarget(OwningActor);
+    if (!ProjectileClass || !OwningActor || !Target)
         return;
 
     UE_LOG(LogTemp, Warning, TEXT("in AHomingMissileLauncher HandleFire"));
@@ -30,14 +31,15 @@ void AHomingMissileLauncher::HandleFire()
 	AShipHomingProjectile* HomingProjectile = Cast<AShipHomingProjectile>(Projectile);
     if (HomingProjectile)
     {
-		HomingProjectile->SetHomingTarget(OwnerShip->GetCurrentTarget());
+		HomingProjectile->SetHomingTarget(Target);
         GEngine->AddOnScreenDebugMessage(-1, 0.f, FColor::Red, FString::Printf(TEXT("AHomingMissileLauncher::Fire")));
-        Projectile->InitProjectile(OwnerShip, GetActorForwardVector());
+        Projectile->InitProjectile(OwningActor, GetActorForwardVector());
     }
 }
 void AHomingMissileLauncher::Fire()
 {
-    if (!ProjectileClass || !OwnerShip || !OwnerShip->GetCurrentTarget())
+    AActor* Target = ICanTarget::Execute_GetCurrentTarget(OwningActor);
+    if (!ProjectileClass || !OwningActor || !Target)
         return;
     if (CurrentMagazineAmmo > 0)
     {

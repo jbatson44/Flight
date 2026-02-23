@@ -3,7 +3,9 @@
 
 #include "WeaponBase.h"
 #include "FlyingShip.h"
+#include "HealthComponent.h"
 #include "GameFramework/ProjectileMovementComponent.h"
+#include <Kismet/GameplayStatics.h>
 
 // Sets default values
 AWeaponBase::AWeaponBase()
@@ -12,6 +14,9 @@ AWeaponBase::AWeaponBase()
     PrimaryActorTick.bCanEverTick = true;
 
     RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+
+    WeaponMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("WeaponMesh"));
+    WeaponMesh->SetupAttachment(RootComponent);
 
     MuzzleComponent =
         CreateDefaultSubobject<USceneComponent>(TEXT("Muzzle"));
@@ -24,6 +29,8 @@ AWeaponBase::AWeaponBase()
 void AWeaponBase::BeginPlay()
 {
 	Super::BeginPlay();
+
+    this->OnTakeAnyDamage.AddDynamic(this, &AWeaponBase::HandleTakeAnyDamage);
 }
 
 void AWeaponBase::Fire()
@@ -49,7 +56,7 @@ void AWeaponBase::HandleFire()
     CurrentMagazineAmmo--;
     if (projectile)
     {
-        projectile->InitProjectile(OwnerShip, GetActorForwardVector());
+        projectile->InitProjectile(OwningActor, GetActorForwardVector());
     }
 }
 
@@ -81,4 +88,46 @@ FVector AWeaponBase::GetMuzzleWorldLocation() const
     return MuzzleComponent
         ? MuzzleComponent->GetComponentLocation()
         : GetActorLocation();
+}
+
+void AWeaponBase::Explode()
+{
+    if (ExplosionEffect)
+    {
+        UGameplayStatics::SpawnEmitterAtLocation(
+            GetWorld(),
+            ExplosionEffect,
+            GetActorLocation(),
+            GetActorRotation(),
+            FVector(3.0f),
+            true
+        );
+    }
+
+    if (ExplosionSound)
+    {
+        UGameplayStatics::PlaySoundAtLocation(
+            this,
+            ExplosionSound,
+            GetActorLocation()
+        );
+    }
+}
+
+
+void AWeaponBase::HandleTakeAnyDamage(AActor* DamagedActor, float DamageAmount,
+    const UDamageType* DamageType,
+    AController* InstigatedBy, AActor* DamageCauser)
+{
+    if (!OwningActor || !OwningActor->Implements<UHasHealth>())
+        return;
+    //UHealthComponent* healthComponent = IHasHealth::Execute_GetHealthComponent(OwningActor);
+    UGameplayStatics::ApplyDamage(
+        OwningActor,             // Damaged actor
+        DamageAmount,              // Damage amount
+        nullptr,           // Event instigator
+        DamageCauser,              // Damage causer
+        UDamageType::StaticClass()
+    );
+    //healthComponent->ApplyDamage(DamageAmount, DamageCauser);
 }

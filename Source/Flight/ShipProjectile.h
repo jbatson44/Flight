@@ -21,7 +21,7 @@ protected:
 public:	
 	virtual void Tick(float DeltaTime) override;
 
-	AFlyingShip* OwnerShip;
+	AActor* OwningActor;
 
 	UPROPERTY(VisibleAnywhere, Category = "Components")
 	UStaticMeshComponent* ProjectileMesh;
@@ -60,5 +60,5 @@ public:
 	float ExplosionScale = 1.f;
 
 	UFUNCTION()
-	void InitProjectile(AFlyingShip * ownerShip, FVector weaponForwardVector);
+	void InitProjectile(AActor* owningActor, FVector weaponForwardVector);
 };

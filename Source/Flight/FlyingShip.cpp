@@ -54,7 +54,7 @@ void AFlyingShip::BeginPlay()
 
         if (Weapon)
         {
-			Weapon->OwnerShip = this;
+			Weapon->OwningActor = this;
             Weapon->AttachToComponent(ShipMesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale, "MuzzleSocket");
             OnWeaponEquipped.Broadcast();
         }
@@ -143,6 +143,11 @@ void AFlyingShip::StopFire()
 void AFlyingShip::OnDeath()
 {
     Explode();
+    if (Weapon)
+    {
+        Weapon->Explode();
+        Weapon->Destroy();
+	}
 	Destroy();
 }
 
@@ -244,4 +249,19 @@ FVector AFlyingShip::GetTargetPoint_Implementation() const
 USceneComponent* AFlyingShip::GetTargetAnchor() const
 {
     return TargetAnchor;
+}
+
+AActor* AFlyingShip::GetCurrentTarget_Implementation() const
+{
+    return CurrentTarget;
+}
+
+void AFlyingShip::SetCurrentTarget_Implementation(AActor* NewTarget)
+{
+    CurrentTarget = NewTarget;
+}
+
+UHealthComponent* AFlyingShip::GetHealthComponent_Implementation() const
+{
+    return HealthComponent;
 }

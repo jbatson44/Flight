@@ -14,13 +14,12 @@ class UTargetable : public UInterface
 };
 
 /**
- * 
+ * Pawn that can be targeted by other pawns
  */
 class FLIGHT_API ITargetable
 {
 	GENERATED_BODY()
 
-	// Add interface functions to this class. This is the class that will be inherited to implement this interface.
 public:
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Target")
 	FVector GetTargetPoint() const;
