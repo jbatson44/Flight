@@ -16,7 +16,10 @@ AWeaponBase::AWeaponBase()
     RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 
     WeaponMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("WeaponMesh"));
-    WeaponMesh->SetupAttachment(RootComponent);
+    WeaponMesh->SetupAttachment(RootComponent); 
+    WeaponMesh->SetSimulatePhysics(false);
+    WeaponMesh->SetEnableGravity(false);
+    WeaponMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
     MuzzleComponent =
         CreateDefaultSubobject<USceneComponent>(TEXT("Muzzle"));

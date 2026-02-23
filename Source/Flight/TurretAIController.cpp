@@ -44,6 +44,7 @@ void ATurretAIController::OnTargetPerceptionUpdated(AActor* Actor, FAIStimulus S
     else if (Actor == ICanTarget::Execute_GetCurrentTarget(Turret))
     {
         ICanTarget::Execute_SetCurrentTarget(Turret, nullptr);
+        Turret->GetWeapon()->StopFire();
     }
 }
 
