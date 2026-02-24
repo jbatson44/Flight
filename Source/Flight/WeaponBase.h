@@ -17,6 +17,14 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+
+	// Components
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	UStaticMeshComponent* WeaponMesh;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
+	USceneComponent* MuzzleComponent;
+
+	// Ammo properties
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
 	int TotalReserveAmmo = 20000;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
@@ -25,34 +33,61 @@ protected:
 	int TotalMagazineAmmo = 100;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
 	int CurrentMagazineAmmo = 100;
+
+	// Firing properties
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float FireRate = 0.25f;
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Weapon")
-	USceneComponent* MuzzleComponent;
-
 	virtual void HandleFire();
 
+	bool IsFiring;
+
 public:
+	UFUNCTION()
+	void HandleTakeAnyDamage(AActor* DamagedActor, float DamageAmount,
+		const UDamageType* DamageType,
+		AController* InstigatedBy, AActor* DamageCauser);
+	// AMMO
 	int GetCurrentMagazineAmmo() const { return CurrentMagazineAmmo; }
 	int GetCurrentReserveAmmo() const { return CurrentReserveAmmo; }
 	int GetTotalMagazineAmmo() const { return TotalMagazineAmmo; }
 	int GetTotalReserveAmmo() const { return TotalReserveAmmo; }
+
+	DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnAmmoChanged);
+	UPROPERTY(BlueprintAssignable)
+	FOnAmmoChanged OnAmmoChanged;
+
+	// Projectile properties
 	float GetFireRate() const { return FireRate; }
 	float GetProjectileSpeed() const;
-	FVector GetMuzzleWorldLocation() const;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
 	TSubclassOf<class AShipProjectile> ProjectileClass;
 
-	AFlyingShip* OwnerShip;
-
+	// Firing and reloading
 	virtual void Fire();
 	virtual void Reload();
-	virtual void StartFire() { Fire(); }
-	virtual void StopFire() {}
+	virtual void StartFire() 
+	{ 
+		IsFiring = true;
+		Fire();
+		IsFiring = false;
+	}
+	virtual void StopFire() 
+	{
+		IsFiring = false;
+	}
+
+	// Muzzle
+	FVector GetMuzzleWorldLocation() const;
+	AActor* OwningActor;
 
 
-	DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnAmmoChanged);
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
+	UParticleSystem* ExplosionEffect;
 
-	UPROPERTY(BlueprintAssignable)
-	FOnAmmoChanged OnAmmoChanged;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
+	USoundBase* ExplosionSound;
+	virtual void Explode();
+
+
+	bool GetIsFiring() { return IsFiring; }
 };

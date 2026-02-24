@@ -34,6 +34,9 @@ AFlyingShip::AFlyingShip()
 
 	HealthComponent = CreateDefaultSubobject<UHealthComponent>(TEXT("HealthComponent"));
 	CurrentTarget = nullptr;
+
+    TargetAnchor = CreateDefaultSubobject<USceneComponent>(TEXT("TargetAnchor"));
+    TargetAnchor->SetupAttachment(RootComponent);
 }
 
 // Called when the game starts or when spawned
@@ -51,7 +54,7 @@ void AFlyingShip::BeginPlay()
 
         if (Weapon)
         {
-			Weapon->OwnerShip = this;
+			Weapon->OwningActor = this;
             Weapon->AttachToComponent(ShipMesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale, "MuzzleSocket");
             OnWeaponEquipped.Broadcast();
         }
@@ -140,6 +143,11 @@ void AFlyingShip::StopFire()
 void AFlyingShip::OnDeath()
 {
     Explode();
+    if (Weapon)
+    {
+        Weapon->Explode();
+        Weapon->Destroy();
+	}
 	Destroy();
 }
 
@@ -236,4 +244,24 @@ bool AFlyingShip::GetAimAssistPoint(FVector& OutAimPoint) const
 FVector AFlyingShip::GetTargetPoint_Implementation() const
 {
     return TargetAnchor->GetComponentLocation();
+}
+
+USceneComponent* AFlyingShip::GetTargetAnchor() const
+{
+    return TargetAnchor;
+}
+
+AActor* AFlyingShip::GetCurrentTarget_Implementation() const
+{
+    return CurrentTarget;
+}
+
+void AFlyingShip::SetCurrentTarget_Implementation(AActor* NewTarget)
+{
+    CurrentTarget = NewTarget;
+}
+
+UHealthComponent* AFlyingShip::GetHealthComponent_Implementation() const
+{
+    return HealthComponent;
 }

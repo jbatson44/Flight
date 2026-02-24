@@ -4,11 +4,13 @@
 #include "FullAutoCannon.h"
 AFullAutoCannon::AFullAutoCannon()
 {
+
 	FireRate = 0.1f; // 10 shots per second
 }
 
 void AFullAutoCannon::StartFire()
 {
+    IsFiring = true;
     // Fire immediately
     Fire();
 
@@ -25,11 +27,12 @@ void AFullAutoCannon::StartFire()
 void AFullAutoCannon::StopFire()
 {
     GetWorldTimerManager().ClearTimer(FireTimerHandle);
+    IsFiring = false;
 }
 
 void AFullAutoCannon::HandleFire()
 {
-    if (!ProjectileClass || !OwnerShip)
+    if (!ProjectileClass || !OwningActor)
         return;
 
     FActorSpawnParameters SpawnParams;
@@ -50,6 +53,11 @@ void AFullAutoCannon::HandleFire()
     if (Projectile)
     {
         GEngine->AddOnScreenDebugMessage(-1, 0.f, FColor::Red, FString::Printf(TEXT("AFullAutoCannon::Fire")));
-        Projectile->InitProjectile(OwnerShip, GetActorForwardVector());
+        Projectile->InitProjectile(OwningActor, GetActorForwardVector());
+    }
+    else
+    {
+
+        GEngine->AddOnScreenDebugMessage(-1, 0.f, FColor::Red, FString::Printf(TEXT("can't fire")));
     }
 }
