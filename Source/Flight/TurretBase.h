@@ -29,10 +29,6 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	UStaticMeshComponent* TurretMesh;
 
-	// IGenericTeamAgentInterface
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Team", meta = (ClampMin = "0", ClampMax = "255"))
-	uint8 TeamId = 1;  // 0 = Player/Allies, 1+ = Enemies. Edit in BP/details.
-	virtual FGenericTeamId GetGenericTeamId() const override { return FGenericTeamId(TeamId); }
 
 	UPROPERTY(EditAnywhere, Category = "Combat")
 	float RotationSpeed = 60.f; // degrees per second
@@ -85,4 +81,9 @@ public:
 
 	// IHasHealth
 	virtual UHealthComponent* GetHealthComponent_Implementation() const override;
+
+	// IGenericTeamAgentInterface
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Team", meta = (ClampMin = "0", ClampMax = "255"))
+	uint8 TeamId = 1;  // 0 = Player/Allies, 1+ = Enemies. Edit in BP/details.
+	virtual FGenericTeamId GetGenericTeamId() const override { return FGenericTeamId(TeamId); }
 };

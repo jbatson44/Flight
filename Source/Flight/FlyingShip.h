@@ -77,11 +77,6 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Targeting")
     AActor* CurrentTarget;
 
-    // IGenericTeamAgentInterface
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Team", meta = (ClampMin = "0", ClampMax = "255"))
-    uint8 TeamId = 1;  // 0 = Player/Allies, 1+ = Enemies. Edit in BP/details.
-    virtual FGenericTeamId GetGenericTeamId() const override { return FGenericTeamId(TeamId); }
-
 
 public:
 	// Movement input functions
@@ -128,6 +123,11 @@ public:
     virtual FVector GetTargetPoint_Implementation() const override;
     virtual USceneComponent* GetTargetAnchor() const override;
 
-
+    // IHasHealth
     virtual UHealthComponent* GetHealthComponent_Implementation() const override;
+
+    // IGenericTeamAgentInterface
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Team", meta = (ClampMin = "0", ClampMax = "255"))
+    uint8 TeamId = 1;  // 0 = Player/Allies, 1+ = Enemies. Edit in BP/details.
+    virtual FGenericTeamId GetGenericTeamId() const override { return FGenericTeamId(TeamId); }
 };

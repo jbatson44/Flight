@@ -37,7 +37,18 @@ void ATurretAIController::OnTargetPerceptionUpdated(AActor* Actor, FAIStimulus S
     ATurretBase* Turret = Cast<ATurretBase>(GetPawn());
     if (!Turret)
         return;
-    if (Stimulus.WasSuccessfullySensed())
+
+	// Only consider actors that implement the team interface
+    if (!Actor || !Actor->Implements<UGenericTeamAgentInterface>())
+        return;
+
+    IGenericTeamAgentInterface* TargetTeamAgent = Cast<IGenericTeamAgentInterface>(Actor);
+    if (!TargetTeamAgent)
+        return;
+
+    // Only target enemies
+	bool isEnemy = TargetTeamAgent->GetGenericTeamId() != Turret->GetGenericTeamId();
+    if (Stimulus.WasSuccessfullySensed() && isEnemy)
     {
         ICanTarget::Execute_SetCurrentTarget(Turret, Actor);
     }
