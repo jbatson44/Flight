@@ -140,7 +140,7 @@ void AFlyingShip::StopFire()
     }
 }
 
-void AFlyingShip::OnDeath()
+void AFlyingShip::OnDeath(AActor* DeadActor)
 {
     Explode();
     if (Weapon)

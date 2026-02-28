@@ -121,11 +121,37 @@ void AFlyingPlayerController::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
 
-    // Cache pawn (in case possession happens after begin play)
-    /*if (!ControlledShip)
-    {
-        ControlledShip = Cast<AFlyingPlayerShip>(GetPawn());
-    }*/
+    //if (!ControlledShip)
+    //    return;
+
+    //// Clamp virtual cursor to circle
+    //float Distance = VirtualCursorOffset.Size();
+
+    //if (Distance > MouseControlRadius)
+    //{
+    //    VirtualCursorOffset =
+    //        VirtualCursorOffset.GetSafeNormal() * MouseControlRadius;
+    //    Distance = MouseControlRadius;
+    //}
+
+    //// Dead zone
+    //if (Distance < MouseDeadZone)
+    //{
+    //    ControlledShip->SetPitchInput(0.f);
+    //    ControlledShip->SetYawInput(0.f);
+    //}
+    //else
+    //{
+    //    FVector2D Normalized =
+    //        VirtualCursorOffset / MouseControlRadius;
+
+    //    float YawInput = Normalized.X;
+    //    float PitchInput = Normalized.Y;
+
+    //    ControlledShip->SetYawInput(YawInput);
+    //    ControlledShip->SetPitchInput(PitchInput);
+    //}
+
     UpdateCrosshair(DeltaTime);
     UpdateTargetCandidate();
     UpdateTargetIndicator();
@@ -147,6 +173,17 @@ void AFlyingPlayerController::MoveUp(float Value)
 {
     if (ControlledShip) ControlledShip->SetVerticalInput(Value);
 }
+
+
+//void AFlyingPlayerController::Yaw(float Value)
+//{
+//    VirtualCursorOffset.X += Value * MouseSensitivity;
+//}
+//
+//void AFlyingPlayerController::Pitch(float Value)
+//{
+//    VirtualCursorOffset.Y += Value * MouseSensitivity;
+//}
 
 void AFlyingPlayerController::Pitch(float Value)
 {
@@ -242,7 +279,7 @@ void AFlyingPlayerController::UpdateCrosshair(float DeltaTime)
 
 void AFlyingPlayerController::UpdateTargetIndicator()
 {
-    if (!ICanTarget::Execute_GetCurrentTarget(ControlledShip) || !TargetIndicatorWidget)
+    if (!ControlledShip || !ICanTarget::Execute_GetCurrentTarget(ControlledShip) || !TargetIndicatorWidget)
         return;
 
     AActor* TargetActor = ICanTarget::Execute_GetCurrentTarget(ControlledShip);

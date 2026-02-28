@@ -59,7 +59,7 @@ public:
 	USceneComponent* TargetAnchor;
 
 	UFUNCTION()
-	virtual void OnDeath();
+	virtual void OnDeath(AActor* DeadActor);
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Effects")
 	UParticleSystem* ExplosionEffect;
 

@@ -91,7 +91,7 @@ public:
     virtual void StopFire();
 
     UFUNCTION()
-    virtual void OnDeath();
+    virtual void OnDeath(AActor* DeadActor);
 
     // Getters
 	AWeaponBase* GetWeapon() const { return Weapon; }

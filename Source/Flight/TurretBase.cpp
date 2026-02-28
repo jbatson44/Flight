@@ -69,7 +69,7 @@ USceneComponent* ATurretBase::GetTargetAnchor() const
 {
 	return TargetAnchor;
 }
-void ATurretBase::OnDeath()
+void ATurretBase::OnDeath(AActor* DeadActor)
 {
     Explode();
     if (Weapon)

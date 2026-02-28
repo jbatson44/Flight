@@ -42,9 +42,10 @@ void UHealthComponent::ApplyDamage(float DamageAmount, AActor* DamageCauser)
     }
 	CurrentHealth -= DamageAmount;
 
+    AActor* Owner = GetOwner();
     // died so trigger event
     if (CurrentHealth <= 0.f)
     {
-        OnDeath.Broadcast();
+        OnDeath.Broadcast(Owner);
     }
 }

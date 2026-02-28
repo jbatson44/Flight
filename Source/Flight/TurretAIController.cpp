@@ -47,16 +47,62 @@ void ATurretAIController::OnTargetPerceptionUpdated(AActor* Actor, FAIStimulus S
         return;
 
     // Only target enemies
-	bool isEnemy = TargetTeamAgent->GetGenericTeamId() != Turret->GetGenericTeamId();
+	bool isEnemy = TargetTeamAgent->GetGenericTeamId() != Turret->GetGenericTeamId(); 
+    AActor* CurrentTarget = ICanTarget::Execute_GetCurrentTarget(Turret);
     if (Stimulus.WasSuccessfullySensed() && isEnemy)
     {
-        ICanTarget::Execute_SetCurrentTarget(Turret, Actor);
+        if (Actor != CurrentTarget)
+        {
+            SetTarget(Actor);
+        }
     }
-    else if (Actor == ICanTarget::Execute_GetCurrentTarget(Turret))
+    else if (Actor == CurrentTarget)
     {
-        ICanTarget::Execute_SetCurrentTarget(Turret, nullptr);
-        Turret->GetWeapon()->StopFire();
+        ClearTarget();
     }
+}
+
+void ATurretAIController::SetTarget(AActor* Target)
+{
+    ATurretBase* Turret = Cast<ATurretBase>(GetPawn());
+    if (!Turret)
+        return;
+
+    ICanTarget::Execute_SetCurrentTarget(Turret, Target);
+
+    UHealthComponent* HealthComp =
+        Target->FindComponentByClass<UHealthComponent>();
+
+    if (HealthComp)
+    {
+        HealthComp->OnDeath.AddDynamic(this, &ATurretAIController::OnTargetDeath);
+    }
+}
+
+void ATurretAIController::ClearTarget()
+{
+    ATurretBase* Turret = Cast<ATurretBase>(GetPawn());
+    if (!Turret)
+        return;
+
+	AActor* Target = ICanTarget::Execute_GetCurrentTarget(Turret);
+    ICanTarget::Execute_SetCurrentTarget(Turret, nullptr);
+    Turret->GetWeapon()->StopFire();
+    if (!Target)
+		return;
+
+    UHealthComponent* HealthComp =
+        Target->FindComponentByClass<UHealthComponent>();
+
+    if (HealthComp)
+    {
+        HealthComp->OnDeath.RemoveDynamic(this, &ATurretAIController::OnTargetDeath);
+    }
+}
+
+void ATurretAIController::OnTargetDeath(AActor* DeadActor)
+{
+    ClearTarget();
 }
 
 void ATurretAIController::Tick(float DeltaTime)

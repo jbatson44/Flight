@@ -23,4 +23,9 @@ public:
 	ATurretAIController();
 	UFUNCTION()
 	void OnTargetPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus);
+
+	void SetTarget(AActor* Target);
+	void ClearTarget();
+	UFUNCTION()
+	void OnTargetDeath(AActor* DeadActor);
 };

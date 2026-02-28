@@ -54,6 +54,22 @@ protected:
 	UPROPERTY()
 	AActor* PendingTarget;
 
+
+	// Mouse steering
+	UPROPERTY(EditDefaultsOnly, Category = "Flight|Mouse")
+	float MouseControlRadius = 150.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Flight|Mouse")
+	float MouseDeadZone = 10.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Flight|Mouse")
+	float MouseSensitivity = 1.0f;
+
+	FVector2D VirtualCursorOffset = FVector2D::ZeroVector;
+
+
+
+
 	UFUNCTION()
 	void OnTargetDestroyed(AActor* DestroyedActor);
 
