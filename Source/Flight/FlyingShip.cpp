@@ -192,7 +192,7 @@ bool AFlyingShip::GetAimAssistPoint(FVector& OutAimPoint) const
     const float ProjectileSpeed = Weapon->GetProjectileSpeed();
 
     const FVector D = TargetPos - ShooterPos;
-    const FVector RelativeVelocity = TargetVelocity;
+    const FVector RelativeVelocity = TargetVelocity - ShooterVelocity;
 
     const float a =
         FVector::DotProduct(RelativeVelocity, RelativeVelocity)

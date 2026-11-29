@@ -75,6 +75,20 @@ public:
 	{
 		IsFiring = false;
 	}
+	void SetAimWorldPoint(const FVector& NewAimPoint)
+	{
+		AimWorldPoint = NewAimPoint;
+		bHasAimWorldPoint = true;
+	}
+
+	void ClearAimWorldPoint()
+	{
+		bHasAimWorldPoint = false;
+	}
+
+	// Under protected: or private:
+	FVector AimWorldPoint = FVector::ZeroVector;
+	bool bHasAimWorldPoint = false;
 
 	// Muzzle
 	FVector GetMuzzleWorldLocation() const;

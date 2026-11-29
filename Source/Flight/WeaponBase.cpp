@@ -50,16 +50,50 @@ void AWeaponBase::Fire()
 
 void AWeaponBase::HandleFire()
 {
+    UWorld* World = GetWorld();
+    if (!World || !ProjectileClass)
+        return;
+
+    // Inside AWeaponBase::HandleFire() when bHasAimWorldPoint is true
+    const FVector SpawnLocation = GetMuzzleWorldLocation();
+    const FVector ToAim = AimWorldPoint - SpawnLocation;
+    const float Dist = ToAim.Size();
+
+    FVector ShotDirection = GetActorForwardVector();
+    if (bHasAimWorldPoint && Dist > KINDA_SMALL_NUMBER)
+    {
+        const float Speed = FMath::Max(GetProjectileSpeed(), KINDA_SMALL_NUMBER);
+        const float TimeToAim = Dist / Speed;
+
+        // Ship velocity inherited by the projectile (use GetVelocity() or pass ShooterVelocity)
+        const FVector InheritedVel = OwningActor ? OwningActor->GetVelocity() : FVector::ZeroVector;
+
+        // Desired world velocity toward AimWorldPoint minus inherited ship velocity
+        const FVector DesiredWorldVel = ToAim / TimeToAim;
+        const FVector RequiredLaunchVel = DesiredWorldVel - InheritedVel;
+
+        if (!RequiredLaunchVel.IsNearlyZero())
+        {
+            ShotDirection = RequiredLaunchVel.GetSafeNormal();
+        }
+    }
+
+    const FRotator SpawnRotation = ShotDirection.Rotation();
+
     FActorSpawnParameters SpawnParams;
     SpawnParams.Owner = this;
     SpawnParams.Instigator = GetInstigator();
-    FVector SpawnLocation = GetMuzzleWorldLocation();
 
-    AShipProjectile* projectile = GetWorld()->SpawnActor<AShipProjectile>(ProjectileClass, SpawnLocation, GetActorRotation(), SpawnParams);
-    CurrentMagazineAmmo--;
-    if (projectile)
+    AShipProjectile* Projectile = World->SpawnActor<AShipProjectile>(
+        ProjectileClass,
+        SpawnLocation,
+        SpawnRotation,
+        SpawnParams
+    );
+
+    if (Projectile)
     {
-        projectile->InitProjectile(OwningActor, GetActorForwardVector());
+        Projectile->InitProjectile(OwningActor, ShotDirection);
     }
 }
 

@@ -3,546 +3,529 @@
 #include "FlyingPlayerController.h"
 #include "FlyingAiShip.h"
 #include "Blueprint/UserWidget.h"
-#include <Blueprint/WidgetLayoutLibrary.h>
-#include "Components/CanvasPanelSlot.h"
+#include "Blueprint/WidgetLayoutLibrary.h"
+#include "Kismet/KismetMathLibrary.h"
 #include "EngineUtils.h"
 
 AFlyingPlayerController::AFlyingPlayerController()
 {
-    bShowMouseCursor = false;
-    bEnableClickEvents = false;
-    bEnableMouseOverEvents = false;
+	bShowMouseCursor = false;
+	bEnableClickEvents = false;
+	bEnableMouseOverEvents = false;
 }
+
 void AFlyingPlayerController::BeginPlay()
 {
-    Super::BeginPlay();
+	Super::BeginPlay();
 
+	ControlledShip = Cast<AFlyingPlayerShip>(GetPawn());
 
-    ControlledShip = Cast<AFlyingPlayerShip>(GetPawn());
+	if (PlayerHUDClass)
+	{
+		PlayerHUD = CreateWidget<UPlayerHUDWidget>(this, PlayerHUDClass);
+		if (PlayerHUD)
+		{
+			PlayerHUD->AddToViewport();
+		}
+	}
 
-    if (PlayerHUDClass)
-    {
-        PlayerHUD = CreateWidget<UPlayerHUDWidget>(this, PlayerHUDClass);
-        if (PlayerHUD)
-        {
-            PlayerHUD->AddToViewport();
-        }
-    }
+	if (ControlledShip)
+	{
+		UpdatePlayerHealthDisplay();
+		ControlledShip->OnTakeAnyDamage.AddDynamic(
+			this,
+			&AFlyingPlayerController::OnPlayerDamaged
+		);
 
-    if (ControlledShip)
-    {
-        // Bind health
-        UpdatePlayerHealthDisplay();
-        ControlledShip->OnTakeAnyDamage.AddDynamic(
-            this,
-            &AFlyingPlayerController::OnPlayerDamaged
-        );
+		ControlledShip->OnWeaponEquipped.AddDynamic(
+			this,
+			&AFlyingPlayerController::HandleWeaponEquipped
+		);
 
-        ControlledShip->OnWeaponEquipped.AddDynamic(
-            this,
-            &AFlyingPlayerController::HandleWeaponEquipped
-        );
-    }
+		if (ControlledShip->GetWeapon())
+		{
+			HandleWeaponEquipped();
+		}
+	}
 
-    if (CrosshairWidgetClass)
-    {
-        CrosshairWidget = CreateWidget(this, CrosshairWidgetClass);
-        if (CrosshairWidget)
-        {
-            CrosshairWidget->AddToViewport();
-            CrosshairImage = Cast<UImage>(CrosshairWidget->GetWidgetFromName("CrosshairImage"));
+	if (CrosshairWidgetClass)
+	{
+		CrosshairWidget = CreateWidget<UUserWidget>(this, CrosshairWidgetClass);
+		if (CrosshairWidget)
+		{
+			CrosshairWidget->AddToViewport();
+			CrosshairWidget->SetAlignmentInViewport(FVector2D(0.5f, 0.5f));
+			CrosshairImage = Cast<UImage>(CrosshairWidget->GetWidgetFromName(TEXT("CrosshairImage")));
+		}
+	}
 
-        }
-    }
+	if (TargetIndicatorClass)
+	{
+		TargetIndicatorWidget = CreateWidget<UUserWidget>(this, TargetIndicatorClass);
+		if (TargetIndicatorWidget)
+		{
+			TargetIndicatorWidget->AddToViewport();
+			TargetIndicatorWidget->SetAlignmentInViewport(FVector2D(0.5f, 0.5f));
+			TargetIndicatorWidget->SetVisibility(ESlateVisibility::Hidden);
+		}
+	}
 
-    if (TargetIndicatorClass)
-    {
-        TargetIndicatorWidget = CreateWidget<UUserWidget>(
-            this,
-            TargetIndicatorClass
-        );
-
-        if (TargetIndicatorWidget)
-        {
-            TargetIndicatorWidget->AddToViewport();
-            TargetIndicatorWidget->SetVisibility(ESlateVisibility::Hidden);
-        }
-    }
-
-    if (AimTargetClass)
-    {
-        AimTargetWidget = CreateWidget<UUserWidget>(
-            this,
-            AimTargetClass
-        );
-
-        if (AimTargetWidget)
-        {
-            AimTargetWidget->AddToViewport();
-            AimTargetWidget->SetVisibility(ESlateVisibility::Hidden);
-        }
-    }
+	if (AimTargetClass)
+	{
+		AimTargetWidget = CreateWidget<UUserWidget>(this, AimTargetClass);
+		if (AimTargetWidget)
+		{
+			AimTargetWidget->AddToViewport();
+			AimTargetWidget->SetAlignmentInViewport(FVector2D(0.5f, 0.5f));
+			AimTargetWidget->SetVisibility(ESlateVisibility::Hidden);
+		}
+	}
 }
 
 void AFlyingPlayerController::HandleWeaponEquipped()
 {
-    ControlledShip->GetWeapon()->OnAmmoChanged.AddDynamic(
-        this,
-        &AFlyingPlayerController::HandleAmmoChanged
-    );
-
-    UpdatePlayerAmmoDisplay();
+	if (ControlledShip && ControlledShip->GetWeapon())
+	{
+		ControlledShip->GetWeapon()->OnAmmoChanged.RemoveDynamic(
+			this,
+			&AFlyingPlayerController::HandleAmmoChanged
+		);
+		ControlledShip->GetWeapon()->OnAmmoChanged.AddDynamic(
+			this,
+			&AFlyingPlayerController::HandleAmmoChanged
+		);
+		UpdatePlayerAmmoDisplay();
+	}
 }
 
 void AFlyingPlayerController::SetupInputComponent()
 {
-    Super::SetupInputComponent();
+	Super::SetupInputComponent();
 
-    // Cache pawn reference once input is available
-    //ControlledShip = Cast<AFlyingPlayerShip>(GetPawn());
+	check(InputComponent);
 
-    check(InputComponent);
+	InputComponent->BindAxis("MoveForward", this, &AFlyingPlayerController::MoveForward);
+	InputComponent->BindAxis("MoveRight", this, &AFlyingPlayerController::MoveRight);
+	InputComponent->BindAxis("MoveUp", this, &AFlyingPlayerController::MoveUp);
+	InputComponent->BindAxis("Pitch", this, &AFlyingPlayerController::Pitch);
+	InputComponent->BindAxis("Yaw", this, &AFlyingPlayerController::Yaw);
+	InputComponent->BindAxis("Roll", this, &AFlyingPlayerController::Roll);
 
-    // Bind movement axes
-    InputComponent->BindAxis("MoveForward", this, &AFlyingPlayerController::MoveForward);
-    InputComponent->BindAxis("MoveRight", this, &AFlyingPlayerController::MoveRight);
-    InputComponent->BindAxis("MoveUp", this, &AFlyingPlayerController::MoveUp);
-    InputComponent->BindAxis("Pitch", this, &AFlyingPlayerController::Pitch);
-    InputComponent->BindAxis("Yaw", this, &AFlyingPlayerController::Yaw);
-    InputComponent->BindAxis("Roll", this, &AFlyingPlayerController::Roll);
-    InputComponent->BindAction("Fire", IE_Pressed, this, &AFlyingPlayerController::OnFirePressed);
-    InputComponent->BindAction("Fire", IE_Released, this, &AFlyingPlayerController::OnFireReleased);
-    InputComponent->BindAction("SetTarget", IE_Pressed, this, &AFlyingPlayerController::LockTarget);
-    InputComponent->BindAction("ClearTarget", IE_Pressed, this, &AFlyingPlayerController::ClearTarget);
-    InputComponent->BindAction("Reload", IE_Pressed, this, &AFlyingPlayerController::Reload);
+	InputComponent->BindAction("Fire", IE_Pressed, this, &AFlyingPlayerController::OnFirePressed);
+	InputComponent->BindAction("Fire", IE_Released, this, &AFlyingPlayerController::OnFireReleased);
+	InputComponent->BindAction("SetTarget", IE_Pressed, this, &AFlyingPlayerController::LockTarget);
+	InputComponent->BindAction("ClearTarget", IE_Pressed, this, &AFlyingPlayerController::ClearTarget);
+	InputComponent->BindAction("Reload", IE_Pressed, this, &AFlyingPlayerController::Reload);
 }
 
 void AFlyingPlayerController::Tick(float DeltaTime)
 {
-    Super::Tick(DeltaTime);
+	Super::Tick(DeltaTime);
 
-    //if (!ControlledShip)
-    //    return;
+	if (!ControlledShip)
+	{
+		ControlledShip = Cast<AFlyingPlayerShip>(GetPawn());
+		if (!ControlledShip)
+		{
+			return;
+		}
+	}
 
-    //// Clamp virtual cursor to circle
-    //float Distance = VirtualCursorOffset.Size();
+	UpdateVirtualJoystick(DeltaTime);
+	UpdateCrosshair(DeltaTime);
+	UpdateTargetCandidate();
+	UpdateTargetIndicator();
+	UpdateAimIndicator(DeltaTime);
+}
 
-    //if (Distance > MouseControlRadius)
-    //{
-    //    VirtualCursorOffset =
-    //        VirtualCursorOffset.GetSafeNormal() * MouseControlRadius;
-    //    Distance = MouseControlRadius;
-    //}
+void AFlyingPlayerController::UpdateVirtualJoystick(float DeltaTime)
+{
+	// VirtualCursorOffset stays where moved until the player moves back toward center.
+	const float MaxRadius = FMath::Max(1.f, MouseControlRadius);
+	float Distance = VirtualCursorOffset.Size();
 
-    //// Dead zone
-    //if (Distance < MouseDeadZone)
-    //{
-    //    ControlledShip->SetPitchInput(0.f);
-    //    ControlledShip->SetYawInput(0.f);
-    //}
-    //else
-    //{
-    //    FVector2D Normalized =
-    //        VirtualCursorOffset / MouseControlRadius;
+	if (Distance > MaxRadius)
+	{
+		VirtualCursorOffset = VirtualCursorOffset.GetSafeNormal() * MaxRadius;
+		Distance = MaxRadius;
+	}
 
-    //    float YawInput = Normalized.X;
-    //    float PitchInput = Normalized.Y;
+	const float ClampedDeadZone = FMath::Clamp(MouseDeadZone, 0.f, MaxRadius - 1.f);
+	if (Distance <= ClampedDeadZone)
+	{
+		ControlledShip->SetYawInput(0.f);
+		ControlledShip->SetPitchInput(0.f);
+		return;
+	}
 
-    //    ControlledShip->SetYawInput(YawInput);
-    //    ControlledShip->SetPitchInput(PitchInput);
-    //}
+	const float EffectiveRadius = FMath::Max(1.f, MaxRadius - ClampedDeadZone);
+	const float NormalizedMag = FMath::Clamp((Distance - ClampedDeadZone) / EffectiveRadius, 0.f, 1.f);
+	const float ShapedMag = FMath::Pow(NormalizedMag, FMath::Max(0.1f, StickResponseExponent));
 
-    UpdateCrosshair(DeltaTime);
-    UpdateTargetCandidate();
-    UpdateTargetIndicator();
-    UpdateAimIndicator(DeltaTime);
+	const FVector2D StickDir = VirtualCursorOffset / Distance;
+	const FVector2D StickOutput = StickDir * ShapedMag;
+
+	// Moving mouse up increases Y in typical axis bindings; negate to pitch nose up.
+	const float PitchSign = bInvertPitch ? 1.f : -1.f;
+
+	ControlledShip->SetYawInput(StickOutput.X);
+	ControlledShip->SetPitchInput(StickOutput.Y * PitchSign);
 }
 
 void AFlyingPlayerController::MoveForward(float Value)
 {
-   // if (!ControlledShip) ControlledShip = Cast<AFlyingPlayerShip>(GetPawn());
-    if (ControlledShip) ControlledShip->SetThrottle(Value);
+	if (ControlledShip) ControlledShip->SetThrottle(Value);
 }
 
 void AFlyingPlayerController::MoveRight(float Value)
 {
-    if (ControlledShip) ControlledShip->SetStrafe(Value);
+	if (ControlledShip) ControlledShip->SetStrafe(Value);
 }
 
 void AFlyingPlayerController::MoveUp(float Value)
 {
-    if (ControlledShip) ControlledShip->SetVerticalInput(Value);
-}
-
-
-//void AFlyingPlayerController::Yaw(float Value)
-//{
-//    VirtualCursorOffset.X += Value * MouseSensitivity;
-//}
-//
-//void AFlyingPlayerController::Pitch(float Value)
-//{
-//    VirtualCursorOffset.Y += Value * MouseSensitivity;
-//}
-
-void AFlyingPlayerController::Pitch(float Value)
-{
-    if (ControlledShip) ControlledShip->SetPitchInput(Value);
+	if (ControlledShip) ControlledShip->SetVerticalInput(Value);
 }
 
 void AFlyingPlayerController::Yaw(float Value)
 {
-    if (ControlledShip) ControlledShip->SetYawInput(Value);
+	VirtualCursorOffset.X += Value * MouseSensitivity;
+}
+
+void AFlyingPlayerController::Pitch(float Value)
+{
+	VirtualCursorOffset.Y += Value * MouseSensitivity;
 }
 
 void AFlyingPlayerController::Roll(float Value)
 {
-    if (ControlledShip) ControlledShip->SetRollInput(Value);
+	if (ControlledShip) ControlledShip->SetRollInput(Value);
 }
 
 void AFlyingPlayerController::OnFirePressed()
 {
-    if (ControlledShip)
-    {
-        ControlledShip->StartFire();
-    }
+	if (ControlledShip)
+	{
+		ControlledShip->StartFire();
+	}
 }
 
 void AFlyingPlayerController::OnFireReleased()
 {
-    if (ControlledShip)
-    {
-        ControlledShip->StopFire();
-    }
+	if (ControlledShip)
+	{
+		ControlledShip->StopFire();
+	}
 }
-
-
 void AFlyingPlayerController::UpdateCrosshair(float DeltaTime)
 {
-    if (!CrosshairImage || !ControlledShip)
-        return;
+	if (!CrosshairWidget || !ControlledShip || !GEngine || !GEngine->GameViewport)
+		return;
 
-    UWorld* World = GetWorld();
-    if (!World)
-        return;
+	FVector2D ViewportSize;
+	GEngine->GameViewport->GetViewportSize(ViewportSize);
+	if (ViewportSize.X <= 0.f || ViewportSize.Y <= 0.f)
+		return;
 
-    const FVector Start = ControlledShip->GetActorLocation();
-    const FVector Forward = ControlledShip->GetActorForwardVector();
-    const FVector TraceEnd = Start + Forward * ControlledShip->GetMaxTargetRange();
+	const float ViewportScale = FMath::Max(0.01f, UWidgetLayoutLibrary::GetViewportScale(this));
+	const FVector2D CenterUnscaled = (ViewportSize * 0.5f) / ViewportScale;
 
-    FHitResult HitResult;
-    FCollisionQueryParams Params;
-    Params.AddIgnoredActor(ControlledShip);
-    Params.AddIgnoredActor(ControlledShip->GetWeapon());
-    Params.bTraceComplex = true;
+	const float CrosshairPitchSign = bInvertPitch ? -1.f : 1.f;
+	const FVector2D AdjustedOffset(VirtualCursorOffset.X, VirtualCursorOffset.Y * CrosshairPitchSign);
+	const FVector2D DesiredUnscaledPos = CenterUnscaled + (AdjustedOffset / ViewportScale);
 
-    bool bHit = World->LineTraceSingleByChannel(
-        HitResult,
-        Start,
-        TraceEnd,
-        ECC_Visibility,
-        Params
-    );
+	CrosshairScreenPos = FMath::Vector2DInterpTo(CrosshairScreenPos, DesiredUnscaledPos, DeltaTime, 15.f);
+	CrosshairWidget->SetPositionInViewport(CrosshairScreenPos, false);
+	CrosshairWidget->SetAlignmentInViewport(FVector2D(0.5f, 0.5f));
 
-    // Final aim point
-    const FVector AimWorldPos = bHit ? HitResult.ImpactPoint : TraceEnd;
+	UWorld* World = GetWorld();
+	if (!World)
+		return;
 
-	// KEEP: Ship aiming debug line
-    /*DrawDebugLine(
-        World,
-        Start,
-        AimWorldPos,
-        bHit ? FColor::Green : FColor::Red,
-        false,
-        0.f,
-        0,
-        2.f
-    );*/
+	// Deproject crosshair position (in pixel space) to a world ray
+	const FVector2D CrosshairPixelPos = CrosshairScreenPos * ViewportScale;
+	FVector RayOrigin;
+	FVector RayDir;
+	if (!DeprojectScreenPositionToWorld(CrosshairPixelPos.X, CrosshairPixelPos.Y, RayOrigin, RayDir))
+		return;
 
-    FVector2D TargetScreenPos;
-    if (ProjectWorldLocationToScreen(AimWorldPos, TargetScreenPos))
-    {
-        CrosshairScreenPos = FMath::Vector2DInterpTo(CrosshairScreenPos, TargetScreenPos, DeltaTime, 10.f);
+	const float MaxRange = ControlledShip->GetMaxTargetRange();
+	const FVector TraceEnd = RayOrigin + RayDir * MaxRange;
 
-        // Move the widget
-        CrosshairWidget->SetPositionInViewport(CrosshairScreenPos, false);
-        CrosshairWidget->SetAlignmentInViewport(FVector2D(0.5f, 0.5f));
+	FHitResult HitResult;
+	FCollisionQueryParams Params;
+	Params.AddIgnoredActor(ControlledShip);
+	if (ControlledShip->GetWeapon())
+	{
+		Params.AddIgnoredActor(ControlledShip->GetWeapon());
+	}
+	Params.bTraceComplex = true;
 
-        // Smooth interpolation
-        if (UCanvasPanelSlot* CanvasSlot = Cast<UCanvasPanelSlot>(CrosshairImage->Slot))
-        {
-			// TODO: change crosshair appearance based on hit result
-            
-        }
-    }
+	const bool bHit = World->LineTraceSingleByChannel(
+		HitResult,
+		RayOrigin,
+		TraceEnd,
+		ECC_Visibility,
+		Params
+	);
+
+	const FVector AimWorldPos = bHit ? HitResult.ImpactPoint : TraceEnd;
+
+	if (AWeaponBase* Weapon = ControlledShip->GetWeapon())
+	{
+		Weapon->SetAimWorldPoint(AimWorldPos);
+
+		const FVector WeaponLocation = Weapon->GetActorLocation();
+		const FRotator TargetRotation = UKismetMathLibrary::FindLookAtRotation(WeaponLocation, AimWorldPos);
+		const FRotator NewRotation = FMath::RInterpTo(Weapon->GetActorRotation(), TargetRotation, DeltaTime, 15.f);
+		Weapon->SetActorRotation(NewRotation);
+	}
 }
 
 void AFlyingPlayerController::UpdateTargetIndicator()
 {
-    if (!ControlledShip || !ICanTarget::Execute_GetCurrentTarget(ControlledShip) || !TargetIndicatorWidget)
-        return;
+	if (!ControlledShip || !ICanTarget::Execute_GetCurrentTarget(ControlledShip) || !TargetIndicatorWidget)
+		return;
 
-    AActor* TargetActor = ICanTarget::Execute_GetCurrentTarget(ControlledShip);
+	AActor* TargetActor = ICanTarget::Execute_GetCurrentTarget(ControlledShip);
+	if (!TargetActor || !TargetActor->Implements<UTargetable>())
+		return;
 
-    if (!TargetActor || !TargetActor->Implements<UTargetable>())
-        return;
+	const FVector WorldPos = ITargetable::Execute_GetTargetPoint(TargetActor);
 
-    FVector WorldPos = ITargetable::Execute_GetTargetPoint(TargetActor);
-
-    FVector2D ScreenPos;
-    if (ProjectWorldLocationToScreen(WorldPos, ScreenPos))
-    {
-        const float ViewportScale =
-            UWidgetLayoutLibrary::GetViewportScale(this);
-
-        ScreenPos /= ViewportScale;
-
-        TargetIndicatorWidget->SetPositionInViewport(
-            ScreenPos,
-            false
-        );
-    }
+	FVector2D ScreenPos;
+	if (ProjectWorldLocationToScreen(WorldPos, ScreenPos))
+	{
+		const float ViewportScale = FMath::Max(0.01f, UWidgetLayoutLibrary::GetViewportScale(this));
+		TargetIndicatorWidget->SetPositionInViewport(ScreenPos / ViewportScale, false);
+	}
 }
 
 void AFlyingPlayerController::LockTarget()
 {
-    if (PendingTarget &&
-        ControlledShip &&
-        PendingTarget != ICanTarget::Execute_GetCurrentTarget(ControlledShip))
-    {
-        ClearTarget();
-        ICanTarget::Execute_SetCurrentTarget(ControlledShip, PendingTarget);
+	if (PendingTarget &&
+		ControlledShip &&
+		PendingTarget != ICanTarget::Execute_GetCurrentTarget(ControlledShip))
+	{
+		ClearTarget();
+		ICanTarget::Execute_SetCurrentTarget(ControlledShip, PendingTarget);
 
-        // Bind to destruction event
-        PendingTarget->OnDestroyed.AddDynamic(
-            this,
-            &AFlyingPlayerController::OnTargetDestroyed
-        );
+		PendingTarget->OnDestroyed.AddDynamic(
+			this,
+			&AFlyingPlayerController::OnTargetDestroyed
+		);
 
-        if (PendingTarget->Implements<UTargetable>())
-        {
-            PlayerHUD->ShowTargetHealth();
-            UpdateTargetHealthDisplay();
-            PendingTarget->OnTakeAnyDamage.AddDynamic(
-                this,
-                &AFlyingPlayerController::OnTargetDamaged
-            );
-        }
+		if (PendingTarget->Implements<UTargetable>() && PlayerHUD)
+		{
+			PlayerHUD->ShowTargetHealth();
+			UpdateTargetHealthDisplay();
+			PendingTarget->OnTakeAnyDamage.AddDynamic(
+				this,
+				&AFlyingPlayerController::OnTargetDamaged
+			);
+		}
 
-        PendingTarget = nullptr;
+		PendingTarget = nullptr;
 
-        // Switch indicator to "locked" state
-        TargetIndicatorWidget->SetVisibility(ESlateVisibility::Visible);
-
-        // Optional: play sound, haptic, etc
-    }
+		if (TargetIndicatorWidget)
+		{
+			TargetIndicatorWidget->SetVisibility(ESlateVisibility::Visible);
+		}
+	}
 }
 
 void AFlyingPlayerController::Reload()
 {
-    if (ControlledShip && ControlledShip->GetWeapon())
-    {
-        ControlledShip->GetWeapon()->Reload();
-    }
+	if (ControlledShip && ControlledShip->GetWeapon())
+	{
+		ControlledShip->GetWeapon()->Reload();
+	}
 }
 
 void AFlyingPlayerController::ClearTarget()
 {
-    if (!ControlledShip)
-        return;
+	if (!ControlledShip)
+		return;
 
-    AActor* CurrentTarget = ICanTarget::Execute_GetCurrentTarget(ControlledShip);
-    if (CurrentTarget)
-    {
-        PlayerHUD->HideTargetHealth();
-        CurrentTarget->OnDestroyed.RemoveDynamic(
-            this,
-            &AFlyingPlayerController::OnTargetDestroyed
-        );
-        CurrentTarget->OnTakeAnyDamage.RemoveDynamic(
-            this,
-            &AFlyingPlayerController::OnTargetDamaged
-        );
-    }
+	AActor* CurrentTarget = ICanTarget::Execute_GetCurrentTarget(ControlledShip);
+	if (CurrentTarget)
+	{
+		if (PlayerHUD)
+		{
+			PlayerHUD->HideTargetHealth();
+		}
+		CurrentTarget->OnDestroyed.RemoveDynamic(
+			this,
+			&AFlyingPlayerController::OnTargetDestroyed
+		);
+		CurrentTarget->OnTakeAnyDamage.RemoveDynamic(
+			this,
+			&AFlyingPlayerController::OnTargetDamaged
+		);
+	}
 
-    ICanTarget::Execute_SetCurrentTarget(ControlledShip, nullptr);
+	ICanTarget::Execute_SetCurrentTarget(ControlledShip, nullptr);
 
-    if (TargetIndicatorWidget)
-    {
-        TargetIndicatorWidget->SetVisibility(ESlateVisibility::Hidden);
-    }
+	if (TargetIndicatorWidget)
+	{
+		TargetIndicatorWidget->SetVisibility(ESlateVisibility::Hidden);
+	}
 }
 
 void AFlyingPlayerController::UpdateTargetCandidate()
 {
-    PendingTarget = nullptr;
+	PendingTarget = nullptr;
 
-    if (!ControlledShip)
-        return;
+	if (!ControlledShip)
+		return;
 
-    FVector2D CrosshairPos = CrosshairScreenPos;
-    float BestDistSq = TargetLockRadiusPixels * TargetLockRadiusPixels;
+	const float ViewportScale = FMath::Max(0.01f, UWidgetLayoutLibrary::GetViewportScale(this));
+	const FVector2D CrosshairPixelPos = CrosshairScreenPos * ViewportScale;
+	float BestDistSq = TargetLockRadiusPixels * TargetLockRadiusPixels;
 
-    for (TActorIterator<AActor> It(GetWorld()); It; ++It)
-    {
-        AActor* Candidate = *It;
-        if (!Candidate || Candidate == ControlledShip)
-            continue;
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		AActor* Candidate = *It;
+		if (!Candidate || Candidate == ControlledShip)
+			continue;
 
-        if (!Candidate->Implements<UTargetable>())
-            continue;
+		if (!Candidate->Implements<UTargetable>())
+			continue;
 
-        // World distance check
-        float WorldDist = FVector::Distance(
-            ControlledShip->GetActorLocation(),
-            Candidate->GetActorLocation()
-        );
+		const float WorldDist = FVector::Distance(
+			ControlledShip->GetActorLocation(),
+			Candidate->GetActorLocation()
+		);
 
-        if (WorldDist > MaxTargetDistance)
-            continue;
+		if (WorldDist > MaxTargetDistance)
+			continue;
 
-        FVector2D EnemyScreenPos;
-        if (!ProjectWorldLocationToScreen(
-            Candidate->GetActorLocation(),
-            EnemyScreenPos))
-            continue;
+		FVector2D EnemyScreenPos;
+		if (!ProjectWorldLocationToScreen(Candidate->GetActorLocation(), EnemyScreenPos))
+			continue;
 
-        float ScreenDistSq =
-            FVector2D::DistSquared(EnemyScreenPos, CrosshairPos);
-
-        if (ScreenDistSq < BestDistSq)
-        {
-            BestDistSq = ScreenDistSq;
-            PendingTarget = Candidate;
-        }
-    }
+		const float ScreenDistSq = FVector2D::DistSquared(EnemyScreenPos, CrosshairPixelPos);
+		if (ScreenDistSq < BestDistSq)
+		{
+			BestDistSq = ScreenDistSq;
+			PendingTarget = Candidate;
+		}
+	}
 }
 
 void AFlyingPlayerController::OnTargetDestroyed(AActor* DestroyedActor)
 {
-    // Safety check: only react if this is OUR target
-    if (ControlledShip && DestroyedActor == ICanTarget::Execute_GetCurrentTarget(ControlledShip))
-    {
-        ClearTarget();
-    }
+	if (ControlledShip && DestroyedActor == ICanTarget::Execute_GetCurrentTarget(ControlledShip))
+	{
+		ClearTarget();
+	}
 }
 
 void AFlyingPlayerController::OnPlayerDamaged(
-    AActor* DamagedActor,
-    float Damage,
-    const UDamageType* DamageType,
-    AController* InstigatedBy,
-    AActor* DamageCauser
+	AActor* DamagedActor,
+	float Damage,
+	const UDamageType* DamageType,
+	AController* InstigatedBy,
+	AActor* DamageCauser
 )
 {
-    UpdatePlayerHealthDisplay();
+	UpdatePlayerHealthDisplay();
 }
-
 
 void AFlyingPlayerController::HandleAmmoChanged()
 {
-    UpdatePlayerAmmoDisplay();
+	UpdatePlayerAmmoDisplay();
 }
 
-void AFlyingPlayerController::UpdatePlayerHealthDisplay() {
-    if (ControlledShip && PlayerHUD)
-    {
-        float HealthPercent = IHasHealth::Execute_GetHealthComponent(ControlledShip)->GetHealthPercentage();
-        PlayerHUD->SetPlayerHealth(HealthPercent);
-    }
+void AFlyingPlayerController::UpdatePlayerHealthDisplay()
+{
+	if (ControlledShip && PlayerHUD)
+	{
+		const float HealthPercent = IHasHealth::Execute_GetHealthComponent(ControlledShip)->GetHealthPercentage();
+		PlayerHUD->SetPlayerHealth(HealthPercent);
+	}
 }
 
 void AFlyingPlayerController::OnTargetDamaged(
-    AActor* DamagedActor,
-    float Damage,
-    const UDamageType* DamageType,
-    AController* InstigatedBy,
-    AActor* DamageCauser
+	AActor* DamagedActor,
+	float Damage,
+	const UDamageType* DamageType,
+	AController* InstigatedBy,
+	AActor* DamageCauser
 )
 {
-    UpdateTargetHealthDisplay();
+	UpdateTargetHealthDisplay();
 }
 
 void AFlyingPlayerController::UpdateTargetHealthDisplay()
 {
-    if (!ControlledShip || !PlayerHUD)
-        return;
+	if (!ControlledShip || !PlayerHUD)
+		return;
 
-    AActor* Target = ICanTarget::Execute_GetCurrentTarget(ControlledShip);
-    if (!Target)
-        return;
+	AActor* Target = ICanTarget::Execute_GetCurrentTarget(ControlledShip);
+	if (!Target)
+		return;
 
-    if (Target->Implements<UTargetable>())
-    {
-        PlayerHUD->SetTargetName(ITargetable::Execute_GetTargetName(Target));
-    }
+	if (Target->Implements<UTargetable>())
+	{
+		PlayerHUD->SetTargetName(ITargetable::Execute_GetTargetName(Target));
+	}
 
-    UHealthComponent* HealthComp = Target->FindComponentByClass<UHealthComponent>();
+	UHealthComponent* HealthComp = Target->FindComponentByClass<UHealthComponent>();
+	if (!HealthComp)
+	{
+		PlayerHUD->SetTargetHealth(0.f);
+		return;
+	}
 
-    if (!HealthComp)
-    {
-        PlayerHUD->SetTargetHealth(0.f);
-        return;
-    }
-
-    float HealthPercent = HealthComp->GetHealthPercentage();
-
-    PlayerHUD->SetTargetHealth(HealthPercent);
+	PlayerHUD->SetTargetHealth(HealthComp->GetHealthPercentage());
 }
 
 void AFlyingPlayerController::UpdatePlayerAmmoDisplay()
 {
-    if (ControlledShip && PlayerHUD && ControlledShip->GetWeapon())
-    {
-        int magazineAmmo = ControlledShip->GetWeapon()->GetCurrentMagazineAmmo();
-        int reserveAmmo = ControlledShip->GetWeapon()->GetCurrentReserveAmmo();
-        PlayerHUD->SetPlayerAmmo(magazineAmmo, reserveAmmo);
-    }
+	if (ControlledShip && PlayerHUD && ControlledShip->GetWeapon())
+	{
+		const int32 MagazineAmmo = ControlledShip->GetWeapon()->GetCurrentMagazineAmmo();
+		const int32 ReserveAmmo = ControlledShip->GetWeapon()->GetCurrentReserveAmmo();
+		PlayerHUD->SetPlayerAmmo(MagazineAmmo, ReserveAmmo);
+	}
 }
 
 void AFlyingPlayerController::UpdateAimIndicator(float DeltaTime)
 {
-    if (!AimTargetWidget)
+	if (!AimTargetWidget)
 		return;
 
-    if (!ControlledShip || !PlayerHUD)
-    {
-        AimTargetWidget->SetVisibility(ESlateVisibility::Hidden);
-        return;
-    }
+	if (!ControlledShip || !PlayerHUD)
+	{
+		AimTargetWidget->SetVisibility(ESlateVisibility::Hidden);
+		return;
+	}
 
-    AActor* Target = ICanTarget::Execute_GetCurrentTarget(ControlledShip);
-    if (!Target)
-    {
-        AimTargetWidget->SetVisibility(ESlateVisibility::Hidden);
-        return;
-    }
+	AActor* Target = ICanTarget::Execute_GetCurrentTarget(ControlledShip);
+	if (!Target)
+	{
+		AimTargetWidget->SetVisibility(ESlateVisibility::Hidden);
+		return;
+	}
 
-    FVector AimPoint;
-    if (!ControlledShip->GetAimAssistPoint(AimPoint))
-    {
-        AimPoint = ITargetable::Execute_GetTargetPoint(Target);
-    }
+	FVector AimPoint;
+	if (!ControlledShip->GetAimAssistPoint(AimPoint))
+	{
+		AimPoint = ITargetable::Execute_GetTargetPoint(Target);
+	}
 
-    FVector2D ScreenPos;
-    if (!ProjectWorldLocationToScreen(AimPoint, ScreenPos))
-    {
-        AimTargetWidget->SetVisibility(ESlateVisibility::Hidden);
-        return;
-    }
+	FVector2D ScreenPos;
+	if (!ProjectWorldLocationToScreen(AimPoint, ScreenPos))
+	{
+		AimTargetWidget->SetVisibility(ESlateVisibility::Hidden);
+		return;
+	}
 
-    // Optional smoothing
-    AimScreenPos = FMath::Vector2DInterpTo(
-        AimScreenPos,
-        ScreenPos,
-        DeltaTime,
-        12.f
-    );
+	const float ViewportScale = FMath::Max(0.01f, UWidgetLayoutLibrary::GetViewportScale(this));
+	const FVector2D ScaledPos = ScreenPos / ViewportScale;
 
-
-    AimTargetWidget->SetVisibility(ESlateVisibility::Visible);
-    AimTargetWidget->SetPositionInViewport(
-        AimScreenPos,
-        false
-    );
+	AimScreenPos = FMath::Vector2DInterpTo(AimScreenPos, ScaledPos, DeltaTime, 12.f);
+	AimTargetWidget->SetVisibility(ESlateVisibility::Visible);
+	AimTargetWidget->SetPositionInViewport(AimScreenPos, false);
 }

@@ -2,20 +2,18 @@
 
 #pragma once
 
-#include <Components/Image.h>
 #include "CoreMinimal.h"
+#include "Components/Image.h"
 #include "PlayerHUDWidget.h"
 #include "GameFramework/PlayerController.h"
 #include "FlyingPlayerShip.h"
 #include "FlyingPlayerController.generated.h"
 
-/**
- * 
- */
 UCLASS()
 class FLIGHT_API AFlyingPlayerController : public APlayerController
 {
 	GENERATED_BODY()
+
 public:
 	AFlyingPlayerController();
 
@@ -23,13 +21,14 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void SetupInputComponent() override;
 	virtual void Tick(float DeltaTime) override;
+
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSubclassOf<UUserWidget> CrosshairWidgetClass;
 
 	UPROPERTY()
 	UUserWidget* CrosshairWidget;
 
-	UPROPERTY(meta = (BindWidget))
+	UPROPERTY()
 	UImage* CrosshairImage;
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
@@ -37,7 +36,6 @@ protected:
 
 	UPROPERTY()
 	UUserWidget* TargetIndicatorWidget;
-
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSubclassOf<UUserWidget> AimTargetClass;
@@ -54,21 +52,23 @@ protected:
 	UPROPERTY()
 	AActor* PendingTarget;
 
-
-	// Mouse steering
+	// Virtual joystick mouse steering
 	UPROPERTY(EditDefaultsOnly, Category = "Flight|Mouse")
-	float MouseControlRadius = 150.f;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Flight|Mouse")
-	float MouseDeadZone = 10.f;
+	float MouseControlRadius = 400.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Flight|Mouse")
-	float MouseSensitivity = 1.0f;
+	float MouseDeadZone = 15.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Flight|Mouse")
+	float MouseSensitivity = 3.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Flight|Mouse")
+	float StickResponseExponent = 1.5f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Flight|Mouse")
+	bool bInvertPitch = false;
 
 	FVector2D VirtualCursorOffset = FVector2D::ZeroVector;
-
-
-
 
 	UFUNCTION()
 	void OnTargetDestroyed(AActor* DestroyedActor);
@@ -115,6 +115,7 @@ private:
 	void LockTarget();
 	void Reload();
 	void ClearTarget();
+	void UpdateVirtualJoystick(float DeltaTime);
 	void UpdateTargetCandidate();
 	void UpdateCrosshair(float DeltaTime);
 	void UpdateTargetIndicator();
@@ -122,9 +123,10 @@ private:
 	void UpdateTargetHealthDisplay();
 	void UpdatePlayerAmmoDisplay();
 	void UpdateAimIndicator(float DeltaTime);
-	//void OnBoostPressed();
-	//void FirePressed();
+
+	UPROPERTY()
 	class AFlyingPlayerShip* ControlledShip;
+
 	FVector2D CrosshairScreenPos = FVector2D::ZeroVector;
 	FVector2D AimScreenPos = FVector2D::ZeroVector;
 };
