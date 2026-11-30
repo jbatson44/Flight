@@ -11,17 +11,12 @@ AFlyingAiShip::AFlyingAiShip()
 {
     PrimaryActorTick.bCanEverTick = true;
 
-    // Add movement
-    MovementComp = CreateDefaultSubobject<UFloatingPawnMovement>(TEXT("MovementComp"));
-    MovementComp->UpdatedComponent = RootComponent;
-    MovementComp->MaxSpeed = MaxSpeed;
-
     TargetAnchor->SetRelativeLocation(FVector(0.f, 0.f, 100.f));
 }
 
 void AFlyingAiShip::BeginPlay()
 {
-    Super::BeginPlay();
+    Super::BeginPlay(); 
 }
 
 void AFlyingAiShip::Tick(float DeltaTime)
@@ -36,12 +31,16 @@ void AFlyingAiShip::Tick(float DeltaTime)
 
 void AFlyingAiShip::MoveTowardsTarget(float DeltaTime)
 {
-    FVector Dir = (TargetActor->GetActorLocation() - GetActorLocation()).GetSafeNormal();
-    FRotator DesiredRot = Dir.Rotation();
-    FRotator NewRot = FMath::RInterpTo(GetActorRotation(), DesiredRot, DeltaTime, TurnRate);
+    if (!TargetActor)
+        return;
+
+    const FVector Dir = (TargetActor->GetActorLocation() - GetActorLocation()).GetSafeNormal();
+    const FRotator DesiredRot = Dir.Rotation();
+    const FRotator NewRot = FMath::RInterpTo(GetActorRotation(), DesiredRot, DeltaTime, TurnRate);
     SetActorRotation(NewRot);
 
-    MovementComp->AddInputVector(GetActorForwardVector()); // speed is controlled by MaxSpeed
+    // Use the inherited MovementComponent via APawn's movement input
+    AddMovementInput(GetActorForwardVector(), 1.f);
 }
 
 FText AFlyingShip::GetTargetName_Implementation() const

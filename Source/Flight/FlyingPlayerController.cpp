@@ -509,14 +509,26 @@ void AFlyingPlayerController::UpdateAimIndicator(float DeltaTime)
 		return;
 	}
 
-	FVector AimPoint;
-	if (!ControlledShip->GetAimAssistPoint(AimPoint))
+	FVector AimWorldPoint = FVector::ZeroVector;
+	const bool bHasLead = ControlledShip->GetAimAssistPoint(AimWorldPoint);
+
+	if (!bHasLead && Target && Target->Implements<UTargetable>())
 	{
-		AimPoint = ITargetable::Execute_GetTargetPoint(Target);
+		AimWorldPoint = ITargetable::Execute_GetTargetPoint(Target);
+	}
+
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(
+			104,
+			0.f,
+			bHasLead ? FColor::Green : FColor::Orange,
+			FString::Printf(TEXT("Indicator Source: %s"), bHasLead ? TEXT("Lead Point") : TEXT("Fallback TargetPos"))
+		);
 	}
 
 	FVector2D ScreenPos;
-	if (!ProjectWorldLocationToScreen(AimPoint, ScreenPos))
+	if (!ProjectWorldLocationToScreen(AimWorldPoint, ScreenPos))
 	{
 		AimTargetWidget->SetVisibility(ESlateVisibility::Hidden);
 		return;

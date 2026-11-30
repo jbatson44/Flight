@@ -180,24 +180,56 @@ bool AFlyingShip::GetAimAssistPoint(FVector& OutAimPoint) const
     if (!CurrentTarget || !Weapon)
         return false;
 
+    auto LogFail = [](const TCHAR* Reason)
+        {
+            if (GEngine)
+            {
+                GEngine->AddOnScreenDebugMessage(
+                    101,
+                    0.f,
+                    FColor::Red,
+                    FString::Printf(TEXT("AimAssist FALSE: %s"), Reason)
+                );
+            }
+        };
+
+    if (!Weapon || !CurrentTarget || !CurrentTarget->Implements<UTargetable>())
+    {
+        LogFail(TEXT("Null Weapon/Target or missing ITargetable"));
+        return false;
+    }
+
     const FVector ShooterPos = Weapon->GetMuzzleWorldLocation();
     const FVector ShooterVelocity = GetVelocity();
-
-    if (!CurrentTarget->Implements<UTargetable>())
-        return false;
-
     const FVector TargetPos = ITargetable::Execute_GetTargetPoint(CurrentTarget);
     const FVector TargetVelocity = CurrentTarget->GetVelocity();
-
     const float ProjectileSpeed = Weapon->GetProjectileSpeed();
+
+    if (GEngine)
+    {
+        GEngine->AddOnScreenDebugMessage(
+            102,
+            0.f,
+            FColor::Yellow,
+            FString::Printf(
+                TEXT("Speed=%.0f | TgtVel=%.0f | ShipVel=%.0f"),
+                ProjectileSpeed,
+                TargetVelocity.Size(),
+                ShooterVelocity.Size()
+            )
+        );
+    }
+
+    if (ProjectileSpeed <= KINDA_SMALL_NUMBER)
+    {
+        LogFail(TEXT("ProjectileSpeed <= 0"));
+        return false;
+    }
 
     const FVector D = TargetPos - ShooterPos;
     const FVector RelativeVelocity = TargetVelocity - ShooterVelocity;
 
-    const float a =
-        FVector::DotProduct(RelativeVelocity, RelativeVelocity)
-        - ProjectileSpeed * ProjectileSpeed;
-
+    const float a = FVector::DotProduct(RelativeVelocity, RelativeVelocity) - ProjectileSpeed * ProjectileSpeed;
     const float b = 2.f * FVector::DotProduct(D, RelativeVelocity);
     const float c = FVector::DotProduct(D, D);
 
@@ -237,7 +269,26 @@ bool AFlyingShip::GetAimAssistPoint(FVector& OutAimPoint) const
     constexpr float MaxLeadTime = 5.f;
     t = FMath::Clamp(t, 0.f, MaxLeadTime);
 
+    if (t <= 0.f || !FMath::IsFinite(t))
+    {
+        LogFail(TEXT("Invalid or non-positive t"));
+        return false;
+    }
+
     OutAimPoint = TargetPos + TargetVelocity * t;
+    DrawDebugSphere(GetWorld(), OutAimPoint, 60.f, 12, FColor::Cyan, false, -1.f, 0, 3.f);
+    DrawDebugLine(GetWorld(), ShooterPos, OutAimPoint, FColor::Green, false, -1.f, 0, 2.f);
+
+    if (GEngine)
+    {
+        GEngine->AddOnScreenDebugMessage(
+            103,
+            0.f,
+            FColor::Cyan,
+            FString::Printf(TEXT("AimAssist TRUE | t=%.3fs | LeadOffset=%.0f"), t, (OutAimPoint - TargetPos).Size())
+        );
+    }
+
     return true;
 }
 

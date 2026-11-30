@@ -41,6 +41,13 @@ protected:
 
 	bool IsFiring;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|FireMode")
+	bool bAutomaticFire = false;
+
+	FTimerHandle AutoFireTimerHandle;
+
+	FVector ComputeShotDirection(const FVector& SpawnLocation) const;
+
 public:
 	UFUNCTION()
 	void HandleTakeAnyDamage(AActor* DamagedActor, float DamageAmount,
@@ -65,16 +72,9 @@ public:
 	// Firing and reloading
 	virtual void Fire();
 	virtual void Reload();
-	virtual void StartFire() 
-	{ 
-		IsFiring = true;
-		Fire();
-		IsFiring = false;
-	}
-	virtual void StopFire() 
-	{
-		IsFiring = false;
-	}
+	virtual void StartFire();
+	virtual void StopFire();
+
 	void SetAimWorldPoint(const FVector& NewAimPoint)
 	{
 		AimWorldPoint = NewAimPoint;

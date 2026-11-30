@@ -36,6 +36,38 @@ void AWeaponBase::BeginPlay()
     this->OnTakeAnyDamage.AddDynamic(this, &AWeaponBase::HandleTakeAnyDamage);
 }
 
+void AWeaponBase::StartFire()
+{
+    if (IsFiring)
+        return;
+
+    IsFiring = true;
+    Fire();
+
+    if (bAutomaticFire && FireRate > 0.f)
+    {
+        if (UWorld* World = GetWorld())
+        {
+            World->GetTimerManager().SetTimer(
+                AutoFireTimerHandle,
+                this,
+                &AWeaponBase::Fire,
+                FireRate,
+                true
+            );
+        }
+    }
+}
+
+void AWeaponBase::StopFire()
+{
+    if (UWorld* World = GetWorld())
+    {
+        World->GetTimerManager().ClearTimer(AutoFireTimerHandle);
+    }
+    IsFiring = false;
+}
+
 void AWeaponBase::Fire()
 {
     if (ProjectileClass && CurrentMagazineAmmo > 0)
@@ -54,30 +86,8 @@ void AWeaponBase::HandleFire()
     if (!World || !ProjectileClass)
         return;
 
-    // Inside AWeaponBase::HandleFire() when bHasAimWorldPoint is true
     const FVector SpawnLocation = GetMuzzleWorldLocation();
-    const FVector ToAim = AimWorldPoint - SpawnLocation;
-    const float Dist = ToAim.Size();
-
-    FVector ShotDirection = GetActorForwardVector();
-    if (bHasAimWorldPoint && Dist > KINDA_SMALL_NUMBER)
-    {
-        const float Speed = FMath::Max(GetProjectileSpeed(), KINDA_SMALL_NUMBER);
-        const float TimeToAim = Dist / Speed;
-
-        // Ship velocity inherited by the projectile (use GetVelocity() or pass ShooterVelocity)
-        const FVector InheritedVel = OwningActor ? OwningActor->GetVelocity() : FVector::ZeroVector;
-
-        // Desired world velocity toward AimWorldPoint minus inherited ship velocity
-        const FVector DesiredWorldVel = ToAim / TimeToAim;
-        const FVector RequiredLaunchVel = DesiredWorldVel - InheritedVel;
-
-        if (!RequiredLaunchVel.IsNearlyZero())
-        {
-            ShotDirection = RequiredLaunchVel.GetSafeNormal();
-        }
-    }
-
+    const FVector ShotDirection = ComputeShotDirection(SpawnLocation);
     const FRotator SpawnRotation = ShotDirection.Rotation();
 
     FActorSpawnParameters SpawnParams;
@@ -167,4 +177,42 @@ void AWeaponBase::HandleTakeAnyDamage(AActor* DamagedActor, float DamageAmount,
         UDamageType::StaticClass()
     );
     //healthComponent->ApplyDamage(DamageAmount, DamageCauser);
+}
+
+// In WeaponBase.cpp
+FVector AWeaponBase::ComputeShotDirection(const FVector& SpawnLocation) const
+{
+    FVector Direction = GetActorForwardVector();
+
+    if (bHasAimWorldPoint)
+    {
+        const FVector ToAim = AimWorldPoint - SpawnLocation;
+        const float Distance = ToAim.Size();
+
+        if (Distance > KINDA_SMALL_NUMBER)
+        {
+            const float Speed = FMath::Max(GetProjectileSpeed(), KINDA_SMALL_NUMBER);
+            const float TimeToAim = Distance / Speed;
+
+            // Projectiles inherit the owning ship's velocity, so subtract it from
+            // the desired world velocity to keep the actual flight path on AimWorldPoint.
+            const FVector InheritedVelocity = OwningActor
+                ? OwningActor->GetVelocity()
+                : FVector::ZeroVector;
+
+            const FVector DesiredWorldVelocity = ToAim / TimeToAim;
+            const FVector RequiredLaunchVelocity = DesiredWorldVelocity - InheritedVelocity;
+
+            if (!RequiredLaunchVelocity.IsNearlyZero())
+            {
+                Direction = RequiredLaunchVelocity.GetSafeNormal();
+            }
+            else
+            {
+                Direction = ToAim.GetSafeNormal();
+            }
+        }
+    }
+
+    return Direction.GetSafeNormal();
 }

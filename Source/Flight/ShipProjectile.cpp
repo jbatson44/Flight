@@ -117,17 +117,33 @@ void AShipProjectile::Explode()
 void AShipProjectile::InitProjectile(AActor* owningActor, FVector weaponForwardVector)
 {
     OwningActor = owningActor;
+    SetOwner(owningActor);
+
+    if (OwningActor)
+    {
+        CollisionComp->IgnoreActorWhenMoving(OwningActor, true);
+    }
+
     if (ProjectileMovement)
     {
-        // start moving in ship's facing direction
-        ProjectileMovement->Velocity = weaponForwardVector * ProjectileMovement->MaxSpeed;
+        const float LaunchSpeed = ProjectileSpeed > 0.f ? ProjectileSpeed : ProjectileMovement->MaxSpeed;
+        ProjectileMovement->InitialSpeed = LaunchSpeed;
+        ProjectileMovement->MaxSpeed = LaunchSpeed;
 
-        // add ship’s current velocity (inherit momentum)
+        FVector FinalVelocity = weaponForwardVector.GetSafeNormal() * LaunchSpeed;
         if (OwningActor)
         {
-            FVector shipVelocity = OwningActor->GetVelocity();
-            ProjectileMovement->Velocity += shipVelocity;
+            FinalVelocity += OwningActor->GetVelocity();
         }
+
+        // Allow inherited velocity to push speed above base LaunchSpeed if needed,
+        // or keep MaxSpeed >= FinalVelocity.Size() so velocity isn't unexpectedly clipped.
+        if (FinalVelocity.Size() > ProjectileMovement->MaxSpeed)
+        {
+            ProjectileMovement->MaxSpeed = FinalVelocity.Size();
+        }
+
+        ProjectileMovement->Velocity = FinalVelocity;
         ProjectileMovement->Activate(true);
     }
 }

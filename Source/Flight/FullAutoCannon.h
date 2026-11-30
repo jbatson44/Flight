@@ -6,9 +6,6 @@
 #include "WeaponBase.h"
 #include "FullAutoCannon.generated.h"
 
-/**
- * 
- */
 UCLASS()
 class FLIGHT_API AFullAutoCannon : public AWeaponBase
 {
@@ -16,12 +13,6 @@ class FLIGHT_API AFullAutoCannon : public AWeaponBase
 	
 	public:
 		AFullAutoCannon();
-        
-        virtual void HandleFire() override;
-
-        void StartFire();
-        void StopFire();
 
 protected:
-    FTimerHandle FireTimerHandle;
 };

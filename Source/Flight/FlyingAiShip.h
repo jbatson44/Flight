@@ -4,7 +4,6 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
-#include "GameFramework/FloatingPawnMovement.h"
 #include "FlyingShip.h"
 #include "FlyingAiShip.generated.h"
 
@@ -17,10 +16,6 @@ class FLIGHT_API AFlyingAiShip : public AFlyingShip
 public:
     AFlyingAiShip();
     virtual void Tick(float DeltaTime) override;
-
-
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-    UFloatingPawnMovement* MovementComp;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
     USphereComponent* VisionSphere;
