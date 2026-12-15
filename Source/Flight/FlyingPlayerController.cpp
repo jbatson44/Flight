@@ -269,7 +269,11 @@ void AFlyingPlayerController::UpdateCrosshair(float DeltaTime)
 		Params
 	);
 
-	const FVector AimWorldPos = bHit ? HitResult.ImpactPoint : TraceEnd;
+	FVector AimWorldPos = bHit ? HitResult.ImpactPoint : TraceEnd;
+
+	FVector LeadWorldPoint = FVector::ZeroVector;
+	const bool bHasLead = ControlledShip->GetAimAssistPoint(LeadWorldPoint);
+	AimWorldPos = ApplySoftAimAssist(AimWorldPos, LeadWorldPoint, bHasLead);
 
 	if (AWeaponBase* Weapon = ControlledShip->GetWeapon())
 	{
@@ -540,4 +544,34 @@ void AFlyingPlayerController::UpdateAimIndicator(float DeltaTime)
 	AimScreenPos = FMath::Vector2DInterpTo(AimScreenPos, ScaledPos, DeltaTime, 12.f);
 	AimTargetWidget->SetVisibility(ESlateVisibility::Visible);
 	AimTargetWidget->SetPositionInViewport(AimScreenPos, false);
+}
+
+// In FlyingPlayerController.cpp
+FVector AFlyingPlayerController::ApplySoftAimAssist(const FVector& RawAimWorldPoint, const FVector& LeadWorldPoint, bool bHasValidLead) const
+{
+	if (!bEnableSoftAimAssist || !bHasValidLead || SoftAimAssistStrength <= 0.f || SoftAimAssistRadiusPixels <= 0.f)
+	{
+		return RawAimWorldPoint;
+	}
+
+	FVector2D LeadScreenPos = FVector2D::ZeroVector;
+	const bool bProjected = ProjectWorldLocationToScreen(LeadWorldPoint, LeadScreenPos, true);
+	if (!bProjected)
+	{
+		return RawAimWorldPoint;
+	}
+
+	const float ViewportScale = FMath::Max(0.01f, UWidgetLayoutLibrary::GetViewportScale(this));
+	const FVector2D CrosshairPixelPos = CrosshairScreenPos * ViewportScale;
+	const float PixelDistance = FVector2D::Distance(CrosshairPixelPos, LeadScreenPos);
+	if (PixelDistance > SoftAimAssistRadiusPixels)
+	{
+		return RawAimWorldPoint;
+	}
+
+	// Smoothly taper assist from full strength at center to 0 at the outer radius edge
+	const float ProximityFactor = 1.f - (PixelDistance / SoftAimAssistRadiusPixels);
+	const float BlendAlpha = FMath::Clamp(ProximityFactor * SoftAimAssistStrength, 0.f, 1.f);
+
+	return FMath::Lerp(RawAimWorldPoint, LeadWorldPoint, BlendAlpha);
 }
