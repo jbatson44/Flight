@@ -68,6 +68,17 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Flight|Mouse")
 	bool bInvertPitch = false;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|AimAssist")
+	bool bEnableSoftAimAssist = true;
+
+	// Screen-space radius in pixels around the projected lead indicator
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|AimAssist", meta = (ClampMin = "0.0", ClampMax = "400.0"))
+	float SoftAimAssistRadiusPixels = 70.f;
+
+	// 0.0 = no bend, 1.0 = full lead point; keep subtle (0.25 - 0.45) for slim ships
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|AimAssist", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float SoftAimAssistStrength = 0.35f;
+
 	FVector2D VirtualCursorOffset = FVector2D::ZeroVector;
 
 	UFUNCTION()
@@ -123,6 +134,7 @@ private:
 	void UpdateTargetHealthDisplay();
 	void UpdatePlayerAmmoDisplay();
 	void UpdateAimIndicator(float DeltaTime);
+	FVector ApplySoftAimAssist(const FVector& RawAimWorldPoint, const FVector& LeadWorldPoint, bool bHasValidLead) const;
 
 	UPROPERTY()
 	class AFlyingPlayerShip* ControlledShip;
