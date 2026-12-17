@@ -280,10 +280,18 @@ void AFlyingPlayerController::UpdateCrosshair(float DeltaTime)
 		Params
 	);
 
-	FVector AimWorldPos = bHit ? HitResult.ImpactPoint : TraceEnd;
-
 	FVector LeadWorldPoint = FVector::ZeroVector;
 	const bool bHasLead = ControlledShip->GetAimAssistPoint(LeadWorldPoint);
+	AActor* CurrentTarget = ICanTarget::Execute_GetCurrentTarget(ControlledShip);
+
+	FVector AimWorldPos = bHit ? HitResult.ImpactPoint : TraceEnd;
+	if (bHasLead && (!bHit || HitResult.GetActor() == CurrentTarget))
+	{
+		// Place the aim point at the intercept depth along the camera ray to avoid camera-to-muzzle parallax
+		const float LeadDepth = FVector::Distance(RayOrigin, LeadWorldPoint);
+		AimWorldPos = RayOrigin + RayDir * LeadDepth;
+	}
+
 	AimWorldPos = ApplySoftAimAssist(AimWorldPos, LeadWorldPoint, bHasLead);
 
 	if (AWeaponBase* Weapon = ControlledShip->GetWeapon())
@@ -569,9 +577,7 @@ void AFlyingPlayerController::UpdateAimIndicator(float DeltaTime)
 	}
 
 	const float ViewportScale = FMath::Max(0.01f, UWidgetLayoutLibrary::GetViewportScale(this));
-	const FVector2D ScaledPos = ScreenPos / ViewportScale;
-
-	AimScreenPos = FMath::Vector2DInterpTo(AimScreenPos, ScaledPos, DeltaTime, 12.f);
+	AimScreenPos = ScreenPos / ViewportScale;
 	AimTargetWidget->SetVisibility(ESlateVisibility::Visible);
 	AimTargetWidget->SetPositionInViewport(AimScreenPos, false);
 }

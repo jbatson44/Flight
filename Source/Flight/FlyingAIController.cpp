@@ -7,6 +7,7 @@
 #include "Targetable.h"
 #include "CanTarget.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 
 AFlyingAIController::AFlyingAIController()
@@ -20,6 +21,10 @@ void AFlyingAIController::OnPossess(APawn* InPawn)
 
 	ControlledShip = Cast<AFlyingShip>(InPawn);
 	TimeSinceTargetRefresh = TargetRefreshInterval; // Trigger immediate target lookup on spawn/possess
+	FlightState = EAIFlightState::Attack;
+	BreakOffTimer = 0.f;
+	BreakOffSign = FMath::RandBool() ? 1.f : -1.f;
+	BreakOffPitchBias = FMath::FRandRange(-0.4f, 0.4f);
 }
 
 void AFlyingAIController::OnUnPossess()
@@ -124,8 +129,52 @@ void AFlyingAIController::RefreshTarget()
 		}
 	}
 
+	if (BestTarget != CurrentTarget)
+	{
+		FlightState = EAIFlightState::Attack;
+		BreakOffTimer = 0.f;
+	}
+
 	CurrentTarget = BestTarget;
 	ICanTarget::Execute_SetCurrentTarget(ControlledShip, CurrentTarget);
+}
+
+FVector AFlyingAIController::ComputeSeparationVector() const
+{
+	if (!ControlledShip || SeparationRadius <= KINDA_SMALL_NUMBER)
+	{
+		return FVector::ZeroVector;
+	}
+
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return FVector::ZeroVector;
+	}
+
+	const FVector MyLoc = ControlledShip->GetActorLocation();
+	const float RadiusSq = SeparationRadius * SeparationRadius;
+	FVector Separation = FVector::ZeroVector;
+
+	for (TActorIterator<AFlyingShip> It(World); It; ++It)
+	{
+		const AFlyingShip* OtherShip = *It;
+		if (!IsValid(OtherShip) || OtherShip == ControlledShip || OtherShip == CurrentTarget)
+		{
+			continue;
+		}
+
+		const FVector Offset = MyLoc - OtherShip->GetActorLocation();
+		const float DistSq = Offset.SizeSquared();
+		if (DistSq > KINDA_SMALL_NUMBER && DistSq < RadiusSq)
+		{
+			const float Dist = FMath::Sqrt(DistSq);
+			const float Weight = 1.f - (Dist / SeparationRadius);
+			Separation += (Offset / Dist) * Weight;
+		}
+	}
+
+	return Separation;
 }
 
 void AFlyingAIController::UpdateFlightAndCombat(float DeltaTime)
@@ -146,34 +195,102 @@ void AFlyingAIController::UpdateFlightAndCombat(float DeltaTime)
 		return;
 	}
 
-	// Steer toward the intercept/aim point so the AI leads a moving ship
-	const FVector DesiredDir = (AimPoint - ShipLoc).GetSafeNormal();
+	// State transitions with hysteresis: Attack pass -> Break-Off -> Re-Engage
+	if (FlightState == EAIFlightState::Attack)
+	{
+		if (Distance <= BreakOffRange)
+		{
+			FlightState = EAIFlightState::BreakOff;
+			BreakOffTimer = 0.f;
+			BreakOffSign = FMath::RandBool() ? 1.f : -1.f;
+			BreakOffPitchBias = FMath::FRandRange(-0.45f, 0.45f);
+		}
+	}
+	else // EAIFlightState::BreakOff
+	{
+		BreakOffTimer += DeltaTime;
+		const bool bClearedMinTime = BreakOffTimer >= MinBreakOffDuration;
+		const bool bOutsideReengage = Distance >= FMath::Max(BreakOffRange + 100.f, ReengageRange);
+		const bool bTimedOut = BreakOffTimer >= MaxBreakOffDuration && Distance > BreakOffRange;
+
+		if ((bClearedMinTime && bOutsideReengage) || bTimedOut)
+		{
+			FlightState = EAIFlightState::Attack;
+			BreakOffTimer = 0.f;
+		}
+	}
+
+	FVector DesiredDir = (AimPoint - ShipLoc).GetSafeNormal();
+	if (FlightState == EAIFlightState::BreakOff)
+	{
+		const FVector AwayFromTarget = (ShipLoc - TargetPos).GetSafeNormal();
+		FVector Lateral = FVector::CrossProduct(AwayFromTarget, FVector::UpVector);
+		if (Lateral.IsNearlyZero())
+		{
+			Lateral = FVector::CrossProduct(AwayFromTarget, FVector::RightVector);
+		}
+		Lateral = Lateral.GetSafeNormal();
+
+		// Smoothly weave during break-off so chased ships fly evasive arcs instead of straight lines
+		const float Weave = FMath::Sin(BreakOffTimer * 2.2f);
+		const float LateralScale = (0.65f + 0.35f * Weave) * BreakOffSign;
+		const float VerticalScale = BreakOffPitchBias + 0.25f * FMath::Cos(BreakOffTimer * 1.7f);
+		DesiredDir = (AwayFromTarget + Lateral * LateralScale + FVector::UpVector * VerticalScale).GetSafeNormal();
+	}
+
+	const FVector Separation = ComputeSeparationVector();
+	if (!Separation.IsNearlyZero())
+	{
+		const FVector BlendedDir = DesiredDir + Separation * SeparationWeight;
+		if (!BlendedDir.IsNearlyZero())
+		{
+			DesiredDir = BlendedDir.GetSafeNormal();
+		}
+	}
+
 	const FVector LocalDir = ControlledShip->GetActorTransform().InverseTransformVectorNoScale(DesiredDir);
 
 	// LocalDir: +X forward, +Y right, +Z up
-	const float YawCmd = FMath::Clamp(LocalDir.Y * YawSteeringGain, -1.f, 1.f);
-	const float PitchCmd = FMath::Clamp(LocalDir.Z * PitchSteeringGain * PitchCommandSign, -1.f, 1.f);
+	float YawCmd = FMath::Clamp(LocalDir.Y * YawSteeringGain, -1.f, 1.f);
+	float PitchCmd = FMath::Clamp(LocalDir.Z * PitchSteeringGain * PitchCommandSign, -1.f, 1.f);
 
-	// Modulate throttle based on range and how well nose alignment matches DesiredDir
-	const float Alignment = FMath::Max(0.f, FVector::DotProduct(ControlledShip->GetActorForwardVector(), DesiredDir));
-	const float RangeDelta = (Distance - PreferredRange) / FMath::Max(1.f, PreferredRange);
-	const float RangeThrottle = FMath::Clamp(RangeDelta, -0.35f, 1.f);
-	const float TurnThrottleScale = FMath::Lerp(0.4f, 1.f, Alignment);
-	const float ThrottleCmd = FMath::Clamp(RangeThrottle * TurnThrottleScale, -0.35f, 1.f);
+	// When target/escape vector is behind the ship, carve a smooth wide turn instead of spinning in place
+	if (LocalDir.X < 0.f)
+	{
+		const float TurnScale = FMath::Clamp(RearTurnInputScale, 0.2f, 1.f);
+		const FVector2D LateralDir(LocalDir.Y, LocalDir.Z);
+		if (LateralDir.SizeSquared() < 0.0625f)
+		{
+			YawCmd = BreakOffSign * TurnScale;
+		}
+		else
+		{
+			const FVector2D TurnDir = LateralDir.GetSafeNormal();
+			YawCmd = TurnDir.X * TurnScale;
+			PitchCmd = TurnDir.Y * PitchCommandSign * TurnScale;
+		}
+	}
+
+	float ThrottleCmd = 1.f;
+	if (FlightState == EAIFlightState::Attack && LocalDir.X >= 0.f)
+	{
+		const float Alignment = FMath::Max(0.f, FVector::DotProduct(ControlledShip->GetActorForwardVector(), DesiredDir));
+		ThrottleCmd = FMath::Lerp(AttackMinThrottle, 1.f, Alignment);
+	}
 
 	ControlledShip->SetYawInput(YawCmd);
 	ControlledShip->SetPitchInput(PitchCmd);
 	ControlledShip->SetRollInput(0.f); // Let AFlyingShip auto-bank smoothly into turns
 	ControlledShip->SetThrottleInput(ThrottleCmd);
 
-	// Update weapon aim point if supported and fire when within cone & range
+	// Update weapon aim point if supported and fire only during Attack within cone & range
 	if (AWeaponBase* Weapon = ControlledShip->GetWeapon())
 	{
 		Weapon->SetAimWorldPoint(AimPoint);
 	}
 
 	const bool bInRange = Distance <= MaxEngagementRange;
-	const bool bAimed = bInRange && IsAimedAtPoint(ControlledShip, AimPoint);
+	const bool bAimed = (FlightState == EAIFlightState::Attack) && bInRange && IsAimedAtPoint(ControlledShip, AimPoint);
 
 	if (bAimed && !bIsFiring)
 	{

@@ -203,24 +203,65 @@ FVector AWeaponBase::ComputeShotDirection(const FVector& SpawnLocation) const
         if (Distance > KINDA_SMALL_NUMBER)
         {
             const float Speed = FMath::Max(GetProjectileSpeed(), KINDA_SMALL_NUMBER);
-            const float TimeToAim = Distance / Speed;
 
-            // Projectiles inherit the owning ship's velocity, so subtract it from
-            // the desired world velocity to keep the actual flight path on AimWorldPoint.
+            // Projectiles inherit the owning ship's velocity (FinalVelocity = Dir * Speed + V).
+            // Solve |ToAim - V * t| = Speed * t for t > 0 so FinalVelocity * t == ToAim.
             const FVector InheritedVelocity = OwningActor
                 ? OwningActor->GetVelocity()
                 : FVector::ZeroVector;
 
-            const FVector DesiredWorldVelocity = ToAim / TimeToAim;
-            const FVector RequiredLaunchVelocity = DesiredWorldVelocity - InheritedVelocity;
+            const float a = FVector::DotProduct(InheritedVelocity, InheritedVelocity) - Speed * Speed;
+            const float b = -2.f * FVector::DotProduct(ToAim, InheritedVelocity);
+            const float c = FVector::DotProduct(ToAim, ToAim);
 
-            if (!RequiredLaunchVelocity.IsNearlyZero())
+            constexpr float EPS = 1e-4f;
+            float TimeToAim = -1.f;
+
+            if (FMath::Abs(a) < EPS)
             {
-                Direction = RequiredLaunchVelocity.GetSafeNormal();
+                if (FMath::Abs(b) >= EPS)
+                {
+                    const float LinearT = -c / b;
+                    if (LinearT > 0.f)
+                    {
+                        TimeToAim = LinearT;
+                    }
+                }
             }
             else
             {
-                Direction = ToAim.GetSafeNormal();
+                const float Discriminant = b * b - 4.f * a * c;
+                if (Discriminant >= 0.f)
+                {
+                    const float SqrtDisc = FMath::Sqrt(Discriminant);
+                    const float Denom = 2.f * a;
+                    const float t1 = (-b - SqrtDisc) / Denom;
+                    const float t2 = (-b + SqrtDisc) / Denom;
+
+                    if (t1 > 0.f) TimeToAim = t1;
+                    if (t2 > 0.f && (TimeToAim < 0.f || t2 < TimeToAim)) TimeToAim = t2;
+                }
+            }
+
+            if (TimeToAim > 0.f && FMath::IsFinite(TimeToAim))
+            {
+                const FVector RequiredLaunch = ToAim - InheritedVelocity * TimeToAim;
+                if (!RequiredLaunch.IsNearlyZero())
+                {
+                    Direction = RequiredLaunch.GetSafeNormal();
+                }
+                else
+                {
+                    Direction = ToAim.GetSafeNormal();
+                }
+            }
+            else
+            {
+                // Fallback when ship speed exceeds projectile speed away from AimWorldPoint
+                const FVector FallbackLaunch = ToAim.GetSafeNormal() * Speed - InheritedVelocity;
+                Direction = !FallbackLaunch.IsNearlyZero()
+                    ? FallbackLaunch.GetSafeNormal()
+                    : ToAim.GetSafeNormal();
             }
         }
     }

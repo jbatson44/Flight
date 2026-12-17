@@ -8,6 +8,13 @@
 
 class AFlyingShip;
 
+UENUM(BlueprintType)
+enum class EAIFlightState : uint8
+{
+	Attack,
+	BreakOff
+};
+
 UCLASS()
 class FLIGHT_API AFlyingAIController : public AAIController
 {
@@ -23,6 +30,7 @@ public:
 protected:
 	void RefreshTarget();
 	void UpdateFlightAndCombat(float DeltaTime);
+	FVector ComputeSeparationVector() const;
 	bool ComputeInterceptPoint(const AFlyingShip* Ship, const AActor* Target, FVector& OutAimPoint) const;
 	bool IsAimedAtPoint(const AFlyingShip* Ship, const FVector& WorldPoint) const;
 
@@ -40,9 +48,35 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Targeting")
 	float MaxEngagementRange = 15000.f;
 
-	// Desired follow/orbit distance behind or near the target
+	// Distance to trigger a break-off pass away from the target
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Flight")
-	float PreferredRange = 1400.f;
+	float BreakOffRange = 5000.f;
+
+	// Distance to re-enter an attack run after breaking off (hysteresis > BreakOffRange)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Flight")
+	float ReengageRange = 10000.f;
+
+	// Minimum and maximum seconds spent in a break-off pass
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Flight")
+	float MinBreakOffDuration = 1.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Flight")
+	float MaxBreakOffDuration = 4.5f;
+
+	// Minimum throttle used during sharp attack turns so fighters keep momentum
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Flight")
+	float AttackMinThrottle = 0.85f;
+
+	// Steering cap when turning around toward a target behind the ship (avoids spinning in place)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Flight")
+	float RearTurnInputScale = 0.75f;
+
+	// Radius and weight for AI-to-AI separation steering (prevents bunching up)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Flight")
+	float SeparationRadius = 3000.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Flight")
+	float SeparationWeight = 1.25f;
 
 	// Steering sensitivity multipliers mapping local direction components to [-1, 1]
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Flight")
@@ -62,4 +96,8 @@ protected:
 private:
 	float TimeSinceTargetRefresh = 0.f;
 	bool bIsFiring = false;
+	EAIFlightState FlightState = EAIFlightState::Attack;
+	float BreakOffTimer = 0.f;
+	float BreakOffSign = 1.f;
+	float BreakOffPitchBias = 0.f;
 };
