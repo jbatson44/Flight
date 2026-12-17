@@ -266,5 +266,10 @@ FVector AWeaponBase::ComputeShotDirection(const FVector& SpawnLocation) const
         }
     }
 
+    if (AimSpreadDeg > KINDA_SMALL_NUMBER)
+    {
+        Direction = FMath::VRandCone(Direction.GetSafeNormal(), FMath::DegreesToRadians(AimSpreadDeg));
+    }
+
     return Direction.GetSafeNormal();
 }

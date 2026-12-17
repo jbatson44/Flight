@@ -90,6 +90,25 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Combat")
 	float FireConeAngleDeg = 12.f;
 
+	// Cone half-angle (degrees) applied per shot on the AI's weapon
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Combat", meta = (ClampMin = "0.0", ClampMax = "30.0"))
+	float AIAimSpreadDeg = 4.5f;
+
+	// Fraction of exact intercept lead applied when aiming the weapon (1.0 = exact lead)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Combat", meta = (ClampMin = "0.0", ClampMax = "1.2"))
+	float LeadAccuracy = 0.8f;
+
+	// Radius of smooth tracking wander around the lead point (world units)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Combat", meta = (ClampMin = "0.0"))
+	float AimWanderRadius = 250.f;
+
+	// Burst firing pacing so the AI fires in readable bursts instead of continuously
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Combat", meta = (ClampMin = "0.0"))
+	float MaxBurstDuration = 1.2f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Combat", meta = (ClampMin = "0.0"))
+	float BurstCooldownDuration = 1.4f;
+
 	// Pitch sign convention: set to -1.f if positive PitchInput pitches nose up
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Flight")
 	float PitchCommandSign = 1.f;
@@ -121,4 +140,7 @@ private:
 	float BreakOffTimer = 0.f;
 	float BreakOffSign = 1.f;
 	float BreakOffPitchBias = 0.f;
+	float AimPhaseOffset = 0.f;
+	float BurstTimer = 0.f;
+	bool bInBurstCooldown = false;
 };

@@ -25,6 +25,9 @@ void AFlyingAIController::OnPossess(APawn* InPawn)
 	BreakOffTimer = 0.f;
 	BreakOffSign = FMath::RandBool() ? 1.f : -1.f;
 	BreakOffPitchBias = FMath::FRandRange(-0.15f, 0.5f);
+	AimPhaseOffset = FMath::FRandRange(0.f, 100.f);
+	BurstTimer = 0.f;
+	bInBurstCooldown = false;
 }
 
 void AFlyingAIController::OnUnPossess()
@@ -98,7 +101,7 @@ void AFlyingAIController::RefreshTarget()
 	}
 
 	TArray<AActor*> PlayerShips;
-	UGameplayStatics::GetAllActorsOfClass(World, AFlyingPlayerShip::StaticClass(), PlayerShips);
+	UGameplayStatics::GetAllActorsOfClass(World, AFlyingShip::StaticClass(), PlayerShips);
 
 	AActor* BestTarget = nullptr;
 	// Track nearest target at any distance; firing remains gated by MaxEngagementRange
@@ -384,21 +387,79 @@ void AFlyingAIController::UpdateFlightAndCombat(float DeltaTime)
 	ControlledShip->SetRollInput(0.f); // Let AFlyingShip auto-bank smoothly into turns
 	ControlledShip->SetThrottleInput(ThrottleCmd);
 
-	// Update weapon aim point if supported and fire only during Attack within cone & range
+	// Imperfect weapon aim: partial lead + smooth tracking wander + per-shot weapon spread
+	FVector WeaponAimPoint = TargetPos + (AimPoint - TargetPos) * LeadAccuracy;
+	if (AimWanderRadius > KINDA_SMALL_NUMBER)
+	{
+		const float TimeSec = GetWorld() ? (GetWorld()->GetTimeSeconds() + AimPhaseOffset) : AimPhaseOffset;
+		const FVector ToAimDir = (WeaponAimPoint - ShipLoc).GetSafeNormal();
+		FVector BasisRight = FVector::CrossProduct(ToAimDir, FVector::UpVector);
+		if (BasisRight.IsNearlyZero())
+		{
+			BasisRight = FVector::RightVector;
+		}
+		BasisRight.Normalize();
+		const FVector BasisUp = FVector::CrossProduct(BasisRight, ToAimDir).GetSafeNormal();
+
+		const float WanderX = FMath::Sin(TimeSec * 2.1f);
+		const float WanderY = FMath::Cos(TimeSec * 1.4f);
+		WeaponAimPoint += (BasisRight * WanderX + BasisUp * WanderY) * AimWanderRadius;
+	}
+
 	if (AWeaponBase* Weapon = ControlledShip->GetWeapon())
 	{
-		Weapon->SetAimWorldPoint(AimPoint);
+		Weapon->SetAimSpreadDeg(AIAimSpreadDeg);
+		Weapon->SetAimWorldPoint(WeaponAimPoint);
 	}
 
 	const bool bInRange = Distance <= MaxEngagementRange;
-	const bool bAimed = (FlightState == EAIFlightState::Attack) && bInRange && IsAimedAtPoint(ControlledShip, AimPoint);
+	const bool bCanFire = (FlightState == EAIFlightState::Attack) && bInRange && IsAimedAtPoint(ControlledShip, WeaponAimPoint);
 
-	if (bAimed && !bIsFiring)
+	bool bShouldFire = false;
+	if (bCanFire)
+	{
+		if (bInBurstCooldown)
+		{
+			BurstTimer += DeltaTime;
+			if (BurstTimer >= BurstCooldownDuration)
+			{
+				bInBurstCooldown = false;
+				BurstTimer = 0.f;
+				bShouldFire = true;
+			}
+		}
+		else
+		{
+			bShouldFire = true;
+			BurstTimer += DeltaTime;
+			if (MaxBurstDuration > 0.f && BurstTimer >= MaxBurstDuration)
+			{
+				bInBurstCooldown = true;
+				BurstTimer = 0.f;
+				bShouldFire = false;
+			}
+		}
+	}
+	else if (bInBurstCooldown)
+	{
+		BurstTimer += DeltaTime;
+		if (BurstTimer >= BurstCooldownDuration)
+		{
+			bInBurstCooldown = false;
+			BurstTimer = 0.f;
+		}
+	}
+	else
+	{
+		BurstTimer = 0.f;
+	}
+
+	if (bShouldFire && !bIsFiring)
 	{
 		ControlledShip->StartFire();
 		bIsFiring = true;
 	}
-	else if (!bAimed && bIsFiring)
+	else if (!bShouldFire && bIsFiring)
 	{
 		ControlledShip->StopFire();
 		bIsFiring = false;

@@ -87,6 +87,14 @@ public:
 		bHasAimWorldPoint = false;
 	}
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat", meta = (ClampMin = "0.0", ClampMax = "45.0"))
+	float AimSpreadDeg = 0.f;
+
+	void SetAimSpreadDeg(float NewSpreadDeg)
+	{
+		AimSpreadDeg = FMath::Max(0.f, NewSpreadDeg);
+	}
+
 	// Under protected: or private:
 	FVector AimWorldPoint = FVector::ZeroVector;
 	bool bHasAimWorldPoint = false;

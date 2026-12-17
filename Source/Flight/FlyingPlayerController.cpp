@@ -591,23 +591,30 @@ FVector AFlyingPlayerController::ApplySoftAimAssist(const FVector& RawAimWorldPo
 	}
 
 	FVector2D LeadScreenPos = FVector2D::ZeroVector;
-	const bool bProjected = ProjectWorldLocationToScreen(LeadWorldPoint, LeadScreenPos, true);
+	const bool bProjected = ProjectWorldLocationToScreen(LeadWorldPoint, LeadScreenPos);
 	if (!bProjected)
 	{
 		return RawAimWorldPoint;
 	}
 
 	const float ViewportScale = FMath::Max(0.01f, UWidgetLayoutLibrary::GetViewportScale(this));
-	const FVector2D CrosshairPixelPos = CrosshairScreenPos * ViewportScale;
-	const float PixelDistance = FVector2D::Distance(CrosshairPixelPos, LeadScreenPos);
-	if (PixelDistance > SoftAimAssistRadiusPixels)
+	const FVector2D LeadUnscaledPos = LeadScreenPos / ViewportScale;
+	const float UiDistance = FVector2D::Distance(CrosshairScreenPos, LeadUnscaledPos);
+	if (UiDistance > SoftAimAssistRadiusPixels)
 	{
 		return RawAimWorldPoint;
 	}
 
-	// Smoothly taper assist from full strength at center to 0 at the outer radius edge
-	const float ProximityFactor = 1.f - (PixelDistance / SoftAimAssistRadiusPixels);
-	const float BlendAlpha = FMath::Clamp(ProximityFactor * SoftAimAssistStrength, 0.f, 1.f);
+	// Hold full assist strength inside the inner plateau, then smoothly taper to 0 at the outer edge
+	const float FullLockRadius = SoftAimAssistRadiusPixels * FMath::Clamp(SoftAimAssistFullLockRatio, 0.f, 0.99f);
+	float ProximityFactor = 1.f;
+	if (UiDistance > FullLockRadius)
+	{
+		const float TaperSpan = FMath::Max(KINDA_SMALL_NUMBER, SoftAimAssistRadiusPixels - FullLockRadius);
+		const float T = FMath::Clamp((UiDistance - FullLockRadius) / TaperSpan, 0.f, 1.f);
+		ProximityFactor = FMath::InterpEaseInOut(1.f, 0.f, T, 2.f);
+	}
 
+	const float BlendAlpha = FMath::Clamp(ProximityFactor * SoftAimAssistStrength, 0.f, 1.f);
 	return FMath::Lerp(RawAimWorldPoint, LeadWorldPoint, BlendAlpha);
 }
