@@ -24,7 +24,7 @@ void AFlyingAIController::OnPossess(APawn* InPawn)
 	FlightState = EAIFlightState::Attack;
 	BreakOffTimer = 0.f;
 	BreakOffSign = FMath::RandBool() ? 1.f : -1.f;
-	BreakOffPitchBias = FMath::FRandRange(-0.4f, 0.4f);
+	BreakOffPitchBias = FMath::FRandRange(-0.15f, 0.5f);
 }
 
 void AFlyingAIController::OnUnPossess()
@@ -177,6 +177,100 @@ FVector AFlyingAIController::ComputeSeparationVector() const
 	return Separation;
 }
 
+bool AFlyingAIController::ApplyTerrainAvoidance(FVector& InOutDesiredDir, float& InOutThrottleCmd) const
+{
+	if (!ControlledShip)
+	{
+		return false;
+	}
+
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return false;
+	}
+
+	const FVector ShipLoc = ControlledShip->GetActorLocation();
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(AITerrainAvoidance), false, ControlledShip);
+	if (AWeaponBase* Weapon = ControlledShip->GetWeapon())
+	{
+		Params.AddIgnoredActor(Weapon);
+	}
+	const FCollisionObjectQueryParams StaticObjParams(ECollisionChannel::ECC_WorldStatic);
+
+	bool bEmergencyAvoid = false;
+
+	// 1. Ground clearance check: prevent pitching downward or flying too low over terrain
+	if (MinGroundClearance > KINDA_SMALL_NUMBER)
+	{
+		FHitResult GroundHit;
+		const FVector GroundTraceEnd = ShipLoc - FVector::UpVector * MinGroundClearance;
+		if (World->LineTraceSingleByObjectType(GroundHit, ShipLoc, GroundTraceEnd, StaticObjParams, Params))
+		{
+			const float FloorUrgency = 1.f - FMath::Clamp(GroundHit.Distance / MinGroundClearance, 0.f, 1.f);
+			const float MinDesiredZ = FMath::Lerp(0.05f, 0.85f, FloorUrgency);
+			if (InOutDesiredDir.Z < MinDesiredZ)
+			{
+				InOutDesiredDir.Z = MinDesiredZ;
+				InOutDesiredDir.Normalize();
+			}
+			if (FloorUrgency > 0.45f)
+			{
+				bEmergencyAvoid = true;
+			}
+		}
+	}
+
+	// 2. Forward/velocity sweep: pull up/away ahead of terrain or static obstacles
+	const FVector Vel = ControlledShip->GetVelocity();
+	const float Speed = Vel.Size();
+	const FVector MoveDir = (Speed > 100.f) ? (Vel / Speed) : ControlledShip->GetActorForwardVector();
+	const float LookAheadDist = FMath::Max(MinAvoidanceDistance, Speed * AvoidanceLookAheadTime);
+
+	if (LookAheadDist > KINDA_SMALL_NUMBER)
+	{
+		FHitResult ForwardHit;
+		const FVector SweepEnd = ShipLoc + MoveDir * LookAheadDist;
+		const bool bHit = World->SweepSingleByObjectType(
+			ForwardHit,
+			ShipLoc,
+			SweepEnd,
+			FQuat::Identity,
+			StaticObjParams,
+			FCollisionShape::MakeSphere(FMath::Max(10.f, AvoidanceProbeRadius)),
+			Params
+		);
+
+		if (bHit)
+		{
+			const float Urgency = 1.f - FMath::Clamp(ForwardHit.Distance / LookAheadDist, 0.f, 1.f);
+			const FVector UpBias = (ForwardHit.ImpactNormal.Z > -0.3f) ? (FVector::UpVector * 0.85f) : FVector::ZeroVector;
+			FVector AvoidDir = ForwardHit.ImpactNormal + UpBias;
+			if (AvoidDir.IsNearlyZero())
+			{
+				AvoidDir = FVector::UpVector;
+			}
+			AvoidDir.Normalize();
+
+			const float BlendAlpha = FMath::Clamp(Urgency * AvoidanceWeight, 0.f, 1.f);
+			const FVector Blended = FMath::Lerp(InOutDesiredDir, AvoidDir, BlendAlpha);
+			if (!Blended.IsNearlyZero())
+			{
+				InOutDesiredDir = Blended.GetSafeNormal();
+			}
+
+			if (Urgency > 0.35f)
+			{
+				bEmergencyAvoid = true;
+				const float SlowFactor = FMath::Clamp((Urgency - 0.35f) / 0.65f, 0.f, 1.f);
+				InOutThrottleCmd = FMath::Min(InOutThrottleCmd, FMath::Lerp(0.85f, 0.4f, SlowFactor));
+			}
+		}
+	}
+
+	return bEmergencyAvoid;
+}
+
 void AFlyingAIController::UpdateFlightAndCombat(float DeltaTime)
 {
 	const FVector ShipLoc = ControlledShip->GetActorLocation();
@@ -203,7 +297,7 @@ void AFlyingAIController::UpdateFlightAndCombat(float DeltaTime)
 			FlightState = EAIFlightState::BreakOff;
 			BreakOffTimer = 0.f;
 			BreakOffSign = FMath::RandBool() ? 1.f : -1.f;
-			BreakOffPitchBias = FMath::FRandRange(-0.45f, 0.45f);
+			BreakOffPitchBias = FMath::FRandRange(-0.15f, 0.5f);
 		}
 	}
 	else // EAIFlightState::BreakOff
@@ -248,6 +342,15 @@ void AFlyingAIController::UpdateFlightAndCombat(float DeltaTime)
 		}
 	}
 
+	float ThrottleCmd = 1.f;
+	if (FlightState == EAIFlightState::Attack)
+	{
+		const float Alignment = FMath::Max(0.f, FVector::DotProduct(ControlledShip->GetActorForwardVector(), DesiredDir));
+		ThrottleCmd = FMath::Lerp(AttackMinThrottle, 1.f, Alignment);
+	}
+
+	const bool bEmergencyAvoid = ApplyTerrainAvoidance(DesiredDir, ThrottleCmd);
+
 	const FVector LocalDir = ControlledShip->GetActorTransform().InverseTransformVectorNoScale(DesiredDir);
 
 	// LocalDir: +X forward, +Y right, +Z up
@@ -257,7 +360,7 @@ void AFlyingAIController::UpdateFlightAndCombat(float DeltaTime)
 	// When target/escape vector is behind the ship, carve a smooth wide turn instead of spinning in place
 	if (LocalDir.X < 0.f)
 	{
-		const float TurnScale = FMath::Clamp(RearTurnInputScale, 0.2f, 1.f);
+		const float TurnScale = bEmergencyAvoid ? 1.f : FMath::Clamp(RearTurnInputScale, 0.2f, 1.f);
 		const FVector2D LateralDir(LocalDir.Y, LocalDir.Z);
 		if (LateralDir.SizeSquared() < 0.0625f)
 		{
@@ -271,11 +374,9 @@ void AFlyingAIController::UpdateFlightAndCombat(float DeltaTime)
 		}
 	}
 
-	float ThrottleCmd = 1.f;
-	if (FlightState == EAIFlightState::Attack && LocalDir.X >= 0.f)
+	if (FlightState == EAIFlightState::Attack && LocalDir.X < 0.f && !bEmergencyAvoid)
 	{
-		const float Alignment = FMath::Max(0.f, FVector::DotProduct(ControlledShip->GetActorForwardVector(), DesiredDir));
-		ThrottleCmd = FMath::Lerp(AttackMinThrottle, 1.f, Alignment);
+		ThrottleCmd = 1.f;
 	}
 
 	ControlledShip->SetYawInput(YawCmd);

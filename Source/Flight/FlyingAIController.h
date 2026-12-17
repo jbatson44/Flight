@@ -31,6 +31,7 @@ protected:
 	void RefreshTarget();
 	void UpdateFlightAndCombat(float DeltaTime);
 	FVector ComputeSeparationVector() const;
+	bool ApplyTerrainAvoidance(FVector& InOutDesiredDir, float& InOutThrottleCmd) const;
 	bool ComputeInterceptPoint(const AFlyingShip* Ship, const AActor* Target, FVector& OutAimPoint) const;
 	bool IsAimedAtPoint(const AFlyingShip* Ship, const FVector& WorldPoint) const;
 
@@ -92,6 +93,26 @@ protected:
 	// Pitch sign convention: set to -1.f if positive PitchInput pitches nose up
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Flight")
 	float PitchCommandSign = 1.f;
+
+	// Seconds of velocity look-ahead for forward terrain/obstacle avoidance
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Avoidance")
+	float AvoidanceLookAheadTime = 1.6f;
+
+	// Minimum forward sweep distance for terrain/obstacle avoidance
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Avoidance")
+	float MinAvoidanceDistance = 3000.f;
+
+	// Sphere radius used when sweeping ahead for terrain/obstacles
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Avoidance")
+	float AvoidanceProbeRadius = 250.f;
+
+	// Minimum altitude clearance above static ground before pitching upward
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Avoidance")
+	float MinGroundClearance = 2200.f;
+
+	// Blend strength of terrain avoidance over combat steering
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Avoidance")
+	float AvoidanceWeight = 2.5f;
 
 private:
 	float TimeSinceTargetRefresh = 0.f;
