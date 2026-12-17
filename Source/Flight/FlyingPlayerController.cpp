@@ -56,6 +56,17 @@ void AFlyingPlayerController::BeginPlay()
 			CrosshairWidget->AddToViewport();
 			CrosshairWidget->SetAlignmentInViewport(FVector2D(0.5f, 0.5f));
 			CrosshairImage = Cast<UImage>(CrosshairWidget->GetWidgetFromName(TEXT("CrosshairImage")));
+			if (GEngine && GEngine->GameViewport)
+			{
+				FVector2D ViewportSize;
+				GEngine->GameViewport->GetViewportSize(ViewportSize);
+				if (ViewportSize.X > 0.f && ViewportSize.Y > 0.f)
+				{
+					const float ViewportScale = FMath::Max(0.01f, UWidgetLayoutLibrary::GetViewportScale(this));
+					CrosshairScreenPos = (ViewportSize * 0.5f) / ViewportScale;
+					CrosshairWidget->SetPositionInViewport(CrosshairScreenPos, false);
+				}
+			}
 		}
 	}
 
@@ -174,12 +185,12 @@ void AFlyingPlayerController::UpdateVirtualJoystick(float DeltaTime)
 
 void AFlyingPlayerController::MoveForward(float Value)
 {
-	if (ControlledShip) ControlledShip->SetThrottle(Value);
+	if (ControlledShip) ControlledShip->SetThrottleInput(Value);
 }
 
 void AFlyingPlayerController::MoveRight(float Value)
 {
-	if (ControlledShip) ControlledShip->SetStrafe(Value);
+	if (ControlledShip) ControlledShip->SetStrafeInput(Value);
 }
 
 void AFlyingPlayerController::MoveUp(float Value)
@@ -285,24 +296,42 @@ void AFlyingPlayerController::UpdateCrosshair(float DeltaTime)
 		Weapon->SetActorRotation(NewRotation);
 	}
 }
-
 void AFlyingPlayerController::UpdateTargetIndicator()
 {
-	if (!ControlledShip || !ICanTarget::Execute_GetCurrentTarget(ControlledShip) || !TargetIndicatorWidget)
+	if (!TargetIndicatorWidget)
 		return;
 
-	AActor* TargetActor = ICanTarget::Execute_GetCurrentTarget(ControlledShip);
+	AActor* TargetActor = ControlledShip ? ICanTarget::Execute_GetCurrentTarget(ControlledShip) : nullptr;
 	if (!TargetActor || !TargetActor->Implements<UTargetable>())
+	{
+		TargetIndicatorWidget->SetVisibility(ESlateVisibility::Hidden);
 		return;
+	}
 
 	const FVector WorldPos = ITargetable::Execute_GetTargetPoint(TargetActor);
 
 	FVector2D ScreenPos;
-	if (ProjectWorldLocationToScreen(WorldPos, ScreenPos))
+	if (!ProjectWorldLocationToScreen(WorldPos, ScreenPos))
 	{
-		const float ViewportScale = FMath::Max(0.01f, UWidgetLayoutLibrary::GetViewportScale(this));
-		TargetIndicatorWidget->SetPositionInViewport(ScreenPos / ViewportScale, false);
+		TargetIndicatorWidget->SetVisibility(ESlateVisibility::Hidden);
+		return;
 	}
+
+	const float ViewportScale = FMath::Max(0.01f, UWidgetLayoutLibrary::GetViewportScale(this));
+	TargetIndicatorWidget->SetVisibility(ESlateVisibility::Visible);
+	TargetIndicatorWidget->SetPositionInViewport(ScreenPos / ViewportScale, false);
+}
+
+void AFlyingPlayerController::UpdatePlayerHealthDisplay()
+{
+	if (!ControlledShip || !PlayerHUD)
+		return;
+
+	UHealthComponent* HealthComp = IHasHealth::Execute_GetHealthComponent(ControlledShip);
+	if (!HealthComp)
+		return;
+
+	PlayerHUD->SetPlayerHealth(HealthComp->GetHealthPercentage());
 }
 
 void AFlyingPlayerController::LockTarget()
@@ -439,15 +468,6 @@ void AFlyingPlayerController::OnPlayerDamaged(
 void AFlyingPlayerController::HandleAmmoChanged()
 {
 	UpdatePlayerAmmoDisplay();
-}
-
-void AFlyingPlayerController::UpdatePlayerHealthDisplay()
-{
-	if (ControlledShip && PlayerHUD)
-	{
-		const float HealthPercent = IHasHealth::Execute_GetHealthComponent(ControlledShip)->GetHealthPercentage();
-		PlayerHUD->SetPlayerHealth(HealthPercent);
-	}
 }
 
 void AFlyingPlayerController::OnTargetDamaged(

@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
 #include "FlyingShip.h"
+#include <Components/SphereComponent.h>
 #include "FlyingAiShip.generated.h"
 
 
@@ -20,17 +21,13 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
     USphereComponent* VisionSphere;
 
-    // Variables
-    UPROPERTY(EditAnywhere, BlueprintReadWrite)
-    AActor* TargetActor;
-
     UPROPERTY(EditAnywhere, BlueprintReadWrite)
     float AttackRange = 1500.f;
 
+    virtual FText GetTargetName_Implementation() const override;
 
 protected:
     virtual void BeginPlay() override;
 
 private:
-    void MoveTowardsTarget(float DeltaTime);
 };
