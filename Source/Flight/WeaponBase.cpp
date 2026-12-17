@@ -130,6 +130,17 @@ float AWeaponBase::GetProjectileSpeed() const
     return CDO ? CDO->ProjectileSpeed : 0.f;
 }
 
+float AWeaponBase::GetProjectileLifeTime() const
+{
+    if (!ProjectileClass)
+        return 0.f;
+
+    const AShipProjectile* CDO =
+        ProjectileClass->GetDefaultObject<AShipProjectile>();
+
+    return CDO ? CDO->LifeTime : 0.f;
+}
+
 FVector AWeaponBase::GetMuzzleWorldLocation() const
 {
     return MuzzleComponent

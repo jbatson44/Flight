@@ -536,9 +536,19 @@ void AFlyingPlayerController::UpdateAimIndicator(float DeltaTime)
 	FVector AimWorldPoint = FVector::ZeroVector;
 	const bool bHasLead = ControlledShip->GetAimAssistPoint(AimWorldPoint);
 
-	if (!bHasLead && Target && Target->Implements<UTargetable>())
+	if (!bHasLead)
 	{
-		AimWorldPoint = ITargetable::Execute_GetTargetPoint(Target);
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(
+				104,
+				0.f,
+				FColor::Orange,
+				TEXT("Indicator Source: Hidden (No Valid Intercept)")
+			);
+		}
+		AimTargetWidget->SetVisibility(ESlateVisibility::Hidden);
+		return;
 	}
 
 	if (GEngine)
@@ -546,8 +556,8 @@ void AFlyingPlayerController::UpdateAimIndicator(float DeltaTime)
 		GEngine->AddOnScreenDebugMessage(
 			104,
 			0.f,
-			bHasLead ? FColor::Green : FColor::Orange,
-			FString::Printf(TEXT("Indicator Source: %s"), bHasLead ? TEXT("Lead Point") : TEXT("Fallback TargetPos"))
+			FColor::Green,
+			TEXT("Indicator Source: Lead Point")
 		);
 	}
 

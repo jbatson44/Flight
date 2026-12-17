@@ -96,7 +96,8 @@ void AFlyingAIController::RefreshTarget()
 	UGameplayStatics::GetAllActorsOfClass(World, AFlyingPlayerShip::StaticClass(), PlayerShips);
 
 	AActor* BestTarget = nullptr;
-	float BestDistSq = MaxEngagementRange * MaxEngagementRange;
+	// Track nearest target at any distance; firing remains gated by MaxEngagementRange
+	float BestDistSq = TNumericLimits<float>::Max();
 	const FVector MyLoc = ControlledShip->GetActorLocation();
 
 	for (AActor* Candidate : PlayerShips)

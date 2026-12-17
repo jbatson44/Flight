@@ -286,44 +286,51 @@ bool AFlyingShip::GetAimAssistPoint(FVector& OutAimPoint) const
 	const float c = FVector::DotProduct(D, D);
 
 	constexpr float EPS = 1e-4f;
+	float t = TNumericLimits<float>::Max();
 
 	if (FMath::Abs(a) < EPS)
 	{
 		if (FMath::Abs(b) < EPS)
 			return false;
 
-		const float t = -c / b;
-		if (t <= 0.f)
+		const float LinearT = -c / b;
+		if (LinearT > 0.f)
+		{
+			t = LinearT;
+		}
+	}
+	else
+	{
+		const float Discriminant = b * b - 4.f * a * c;
+		if (Discriminant < 0.f)
 			return false;
 
-		OutAimPoint = TargetPos + TargetVelocity * t;
-		return true;
+		const float SqrtDisc = FMath::Sqrt(Discriminant);
+		const float Denominator = 2.f * a;
+
+		const float t1 = (-b - SqrtDisc) / Denominator;
+		const float t2 = (-b + SqrtDisc) / Denominator;
+
+		if (t1 > 0.f) t = t1;
+		if (t2 > 0.f && t2 < t) t = t2;
 	}
 
-	const float Discriminant = b * b - 4.f * a * c;
-	if (Discriminant < 0.f)
-		return false;
-
-	const float SqrtDisc = FMath::Sqrt(Discriminant);
-	const float Denominator = 2.f * a;
-
-	float t1 = (-b - SqrtDisc) / Denominator;
-	float t2 = (-b + SqrtDisc) / Denominator;
-
-	float t = TNumericLimits<float>::Max();
-	if (t1 > 0.f) t = t1;
-	if (t2 > 0.f && t2 < t) t = t2;
-
-	if (t == TNumericLimits<float>::Max())
-		return false;
-
-	constexpr float MaxLeadTime = 5.f;
-	t = FMath::Clamp(t, 0.f, MaxLeadTime);
-
-	if (t <= 0.f || !FMath::IsFinite(t))
+	if (t == TNumericLimits<float>::Max() || t <= 0.f || !FMath::IsFinite(t))
 	{
 		LogFail(TEXT("Invalid or non-positive t"));
 		return false;
+	}
+
+	const float ProjectileLifeTime = Weapon->GetProjectileLifeTime();
+	if (ProjectileLifeTime > 0.f && t > ProjectileLifeTime)
+	{
+		LogFail(TEXT("Intercept exceeds projectile lifespan"));
+		return false;
+	}
+	else if (ProjectileLifeTime <= 0.f)
+	{
+		constexpr float MaxLeadTime = 5.f;
+		t = FMath::Clamp(t, 0.f, MaxLeadTime);
 	}
 
 	OutAimPoint = TargetPos + TargetVelocity * t;

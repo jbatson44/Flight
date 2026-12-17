@@ -66,6 +66,7 @@ public:
 	// Projectile properties
 	float GetFireRate() const { return FireRate; }
 	float GetProjectileSpeed() const;
+	float GetProjectileLifeTime() const;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
 	TSubclassOf<class AShipProjectile> ProjectileClass;
 
